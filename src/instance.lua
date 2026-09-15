@@ -131,6 +131,7 @@ return function(vk)
 	---@class vk.Instance.Fns
 	---@field vkCreateDevice fun(physicalDevice: vk.ffi.PhysicalDevice, info: vk.ffi.DeviceCreateInfo?, allocator: ffi.cdata*?, device: vk.ffi.Device*): vk.ffi.Result
 	---@field vkEnumeratePhysicalDevices fun(instance: vk.ffi.Instance, count: ffi.cdata*, devices: ffi.cdata*?): vk.ffi.Result
+	---@field vkGetPhysicalDeviceFeatures fun(pd: vk.ffi.PhysicalDevice, features: vk.ffi.PhysicalDeviceFeatures)
 	---@field vkCreateXlibSurfaceKHR fun(instance: vk.ffi.Instance, info: ffi.cdata*, allocator: ffi.cdata*?, surface: ffi.cdata*): vk.ffi.Result
 	---@field vkCreateWin32SurfaceKHR fun(instance: vk.ffi.Instance, info: vk.ffi.Win32SurfaceCreateInfoKHR, allocator: ffi.cdata*?, surface: ffi.cdata*): vk.ffi.Result
 
@@ -138,6 +139,7 @@ return function(vk)
 	local v1_0Types = {
 		vkCreateDevice = "VkResult(*)(VkPhysicalDevice, const VkDeviceCreateInfo*, const void*, VkDevice*)",
 		vkEnumeratePhysicalDevices = "VkResult(*)(VkInstance, uint32_t*, VkPhysicalDevice*)",
+		vkGetPhysicalDeviceFeatures = "void(*)(VkPhysicalDevice, VkPhysicalDeviceFeatures*)",
 		vkCreateXlibSurfaceKHR = "VkResult(*)(VkInstance, const VkXlibSurfaceCreateInfoKHR*, const VkAllocationCallbacks*, VkSurfaceKHR*)",
 		vkCreateWin32SurfaceKHR = "VkResult(*)(VkInstance, const VkWin32SurfaceCreateInfoKHR*, const VkAllocationCallbacks*, VkSurfaceKHR*)"
 	}

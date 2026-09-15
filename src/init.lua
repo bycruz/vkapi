@@ -329,6 +329,19 @@ do
 		return memProperties --[[@as vk.ffi.PhysicalDeviceMemoryProperties]]
 	end
 
+	--- Features the physical device supports.
+	---
+	--- A feature has to be both supported here and enabled when the device is
+	--- created, and enabling one that is not supported is invalid, so this is
+	--- what device creation has to consult.
+	---@param physicalDevice vk.ffi.PhysicalDevice
+	---@return vk.ffi.PhysicalDeviceFeatures
+	function vk.getPhysicalDeviceFeatures(physicalDevice)
+		local features = vk.PhysicalDeviceFeatures()
+		C.vkGetPhysicalDeviceFeatures(physicalDevice, features)
+		return features --[[@as vk.ffi.PhysicalDeviceFeatures]]
+	end
+
 	---@param physicalDevice vk.ffi.PhysicalDevice
 	---@return vk.ffi.QueueFamilyProperties[]
 	function vk.getPhysicalDeviceQueueFamilyProperties(physicalDevice)
