@@ -74,6 +74,8 @@ local vkEnums = require("vkapi.ffi.enums")
 ---@field ClearValueArray fun(count: number): vk.ffi.ClearValue[]
 ---@field BufferImageCopyArray fun(count: number): vk.ffi.BufferImageCopy[]
 ---@field BufferCopyArray fun(count: number): vk.ffi.BufferCopy[]
+---@field DrawIndexedIndirectCommand fun(init: vk.ffi.DrawIndexedIndirectCommand?): vk.ffi.DrawIndexedIndirectCommand
+---@field DrawIndexedIndirectCommandArray fun(count: number): vk.ffi.DrawIndexedIndirectCommand[]
 ---@field DeviceQueueCreateInfoArray fun(count: number): vk.ffi.DeviceQueueCreateInfo[]
 ---@field PipelineShaderStageCreateInfoArray fun(count: number): vk.ffi.PipelineShaderStageCreateInfo[]
 ---@field GraphicsPipelineCreateInfoArray fun(count: number): vk.ffi.GraphicsPipelineCreateInfo[]
@@ -217,6 +219,7 @@ do
 	defType("ImageSubresourceRange")
 	defType("BufferImageCopy")
 	defType("BufferCopy")
+	defType("DrawIndexedIndirectCommand")
 	defType("CommandBuffer")
 	defType("ImageView")
 	defType("SwapchainKHR")

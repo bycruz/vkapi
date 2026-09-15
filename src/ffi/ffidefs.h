@@ -1155,6 +1155,23 @@ void vkCmdDrawIndexed(VkCommandBuffer commandBuffer, uint32_t indexCount,
                       uint32_t instanceCount, uint32_t firstIndex,
                       int32_t vertexOffset, uint32_t firstInstance);
 
+/* Parameters for one indexed draw read from a buffer instead of written into
+   the command stream. stride in vkCmdDrawIndexedIndirect is the distance
+   between consecutive commands, so an array of these carries a whole frame's
+   draws in one call. firstInstance needs the drawIndirectFirstInstance
+   feature, which is universally available on desktop. */
+typedef struct {
+  uint32_t indexCount;
+  uint32_t instanceCount;
+  uint32_t firstIndex;
+  int32_t vertexOffset;
+  uint32_t firstInstance;
+} VkDrawIndexedIndirectCommand;
+
+void vkCmdDrawIndexedIndirect(VkCommandBuffer commandBuffer, VkBuffer buffer,
+                              VkDeviceSize offset, uint32_t drawCount,
+                              uint32_t stride);
+
 typedef uint32_t VkXlibSurfaceCreateFlagsKHR;
 typedef uint32_t VkWin32SurfaceCreateFlagsKHR;
 

@@ -552,6 +552,13 @@
 ---@field dstOffset vk.ffi.DeviceSize
 ---@field size vk.ffi.DeviceSize
 
+---@class vk.ffi.DrawIndexedIndirectCommand: ffi.cdata*
+---@field indexCount number
+---@field instanceCount number
+---@field firstIndex number
+---@field vertexOffset number
+---@field firstInstance number
+
 ---@class vk.ffi.PhysicalDeviceFeatures: ffi.cdata*
 ---@field robustBufferAccess number
 ---@field fullDrawIndexUint32 number

@@ -958,6 +958,21 @@ return function(vk)
 		self.v1_0.vkCmdDrawIndexed(commandBuffer, indexCount, instanceCount, firstIndex, vertexOffset, firstInstance)
 	end
 
+	--- Issue `drawCount` indexed draws recorded in `buffer`, starting `offset`
+	--- bytes in and reading one command every `stride` bytes.
+	---
+	--- Every draw in the call shares the bound vertex buffers and index buffer,
+	--- so the commands select their geometry through firstIndex and
+	--- vertexOffset rather than by rebinding.
+	---@param commandBuffer vk.ffi.CommandBuffer
+	---@param buffer vk.ffi.Buffer
+	---@param offset vk.ffi.DeviceSize
+	---@param drawCount number
+	---@param stride number
+	function VKDevice:cmdDrawIndexedIndirect(commandBuffer, buffer, offset, drawCount, stride)
+		self.v1_0.vkCmdDrawIndexedIndirect(commandBuffer, buffer, offset, drawCount, stride)
+	end
+
 	---@param commandBuffer vk.ffi.CommandBuffer
 	---@param layout vk.ffi.PipelineLayout
 	---@param stageFlags vk.ShaderStageFlagBits
@@ -1222,6 +1237,7 @@ return function(vk)
 		vkCmdBindVertexBuffers = "void(*)(VkCommandBuffer, uint32_t, uint32_t, const VkBuffer*, const VkDeviceSize*)",
 		vkCmdBindIndexBuffer = "void(*)(VkCommandBuffer, VkBuffer, VkDeviceSize, VkIndexType)",
 		vkCmdDrawIndexed = "void(*)(VkCommandBuffer, uint32_t, uint32_t, uint32_t, int32_t, uint32_t)",
+		vkCmdDrawIndexedIndirect = "void(*)(VkCommandBuffer, VkBuffer, VkDeviceSize, uint32_t, uint32_t)",
 		vkQueueSubmit = "VkResult(*)(VkQueue, uint32_t, const VkSubmitInfo*, uint64_t)",
 		vkQueueWaitIdle = "VkResult(*)(VkQueue)",
 		vkGetDeviceQueue = "void(*)(VkDevice, uint32_t, uint32_t, VkQueue*)",
