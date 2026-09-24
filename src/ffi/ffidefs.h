@@ -902,6 +902,36 @@ typedef struct {
   VkResult *pResults;
 } VkPresentInfoKHR;
 
+/* VK_KHR_present_id: a present can be numbered, and VK_KHR_present_wait waits
+   for one of those numbers to have reached the display. Chained onto
+   VkPresentInfoKHR, one id per swapchain. */
+typedef struct {
+  VkStructureType sType;
+  const void *pNext;
+  uint32_t swapchainCount;
+  const uint64_t *pPresentIds;
+} VkPresentIdKHR;
+
+typedef struct {
+  VkStructureType sType;
+  void *pNext;
+  VkBool32 presentId;
+} VkPhysicalDevicePresentIdFeaturesKHR;
+
+typedef struct {
+  VkStructureType sType;
+  void *pNext;
+  VkBool32 presentWait;
+} VkPhysicalDevicePresentWaitFeaturesKHR;
+
+/* The 1.1 way of asking about features: the ones named by chaining their own
+   structures onto this, which is what an extension added after 1.0 needs. */
+typedef struct {
+  VkStructureType sType;
+  void *pNext;
+  VkPhysicalDeviceFeatures features;
+} VkPhysicalDeviceFeatures2;
+
 typedef struct {
   VkStructureType sType;
   const void *pNext;
@@ -1126,6 +1156,9 @@ VkResult vkAcquireNextImageKHR(VkDevice device, VkSwapchainKHR swapchain,
                                VkFence fence, uint32_t *pImageIndex);
 
 VkResult vkQueuePresentKHR(VkQueue queue, const VkPresentInfoKHR *pPresentInfo);
+
+VkResult vkGetPhysicalDeviceFeatures2(VkPhysicalDevice physicalDevice,
+                                       VkPhysicalDeviceFeatures2 *pFeatures);
 
 void vkCmdUpdateBuffer(VkCommandBuffer commandBuffer, VkBuffer dstBuffer,
                        VkDeviceSize dstOffset, VkDeviceSize dataSize,

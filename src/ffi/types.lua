@@ -422,6 +422,19 @@
 
 ---@class vk.ffi.FenceCreateInfo: vk.ffi.BaseStruct
 
+---@class vk.ffi.PresentIdKHR: vk.ffi.BaseStruct
+---@field swapchainCount number
+---@field pPresentIds ffi.cdata* # uint64_t per swapchain: the number this present is
+
+---@class vk.ffi.PhysicalDevicePresentIdFeaturesKHR: vk.ffi.BaseStruct
+---@field presentId number # whether a present can be numbered, 0 or 1
+
+---@class vk.ffi.PhysicalDevicePresentWaitFeaturesKHR: vk.ffi.BaseStruct
+---@field presentWait number # and whether one of those numbers can be waited for
+
+---@class vk.ffi.PhysicalDeviceFeatures2: vk.ffi.BaseStruct
+---@field features vk.ffi.PhysicalDeviceFeatures
+
 ---@class vk.ffi.PresentInfoKHR: vk.ffi.BaseStruct
 ---@field waitSemaphoreCount number?
 ---@field pWaitSemaphores ffi.cdata*?

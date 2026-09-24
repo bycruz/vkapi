@@ -18,6 +18,8 @@ vk.ApiVersion = {
 ---@alias vk.DeviceExtensionName
 --- | "VK_KHR_swapchain"
 --- | "VK_KHR_maintenance1"
+--- | "VK_KHR_present_id"
+--- | "VK_KHR_present_wait"
 
 ---@enum vk.PhysicalDeviceType
 vk.PhysicalDeviceType = {
@@ -427,6 +429,14 @@ vk.StructureType = {
 	-- VK_KHR_swapchain
 	SWAPCHAIN_CREATE_INFO_KHR = 1000001000,
 	PRESENT_INFO_KHR = 1000001001,
+
+	-- VK_KHR_present_wait and VK_KHR_present_id
+	PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR = 1000248000,
+	PRESENT_ID_KHR = 1000294000,
+	PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR = 1000294001,
+
+	-- Vulkan 1.1
+	PHYSICAL_DEVICE_FEATURES_2 = 1000059000,
 
 	-- VK_KHR_xcb_surface
 	XCB_SURFACE_CREATE_INFO_KHR = 1000005000,

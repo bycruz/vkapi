@@ -1104,12 +1104,18 @@ return function(vk)
 		info.pSwapchains = swapchains
 		info.pImageIndices = imageIndices
 
+		local presentIds = ffi.new("uint64_t[1]")
+		local idInfo = vk.PresentIdKHR()
+		idInfo.swapchainCount = 1
+		idInfo.pPresentIds = presentIds
+
 		---@param queue vk.ffi.Queue
 		---@param handle vk.ffi.SwapchainKHR
 		---@param imageIndex number
 		---@param waitSemaphore vk.ffi.Semaphore?
+		---@param presentId number? # The number this present is, which a wait can name it by
 		---@return vk.Result result
-		function VKDevice:queuePresentKHR(queue, handle, imageIndex, waitSemaphore)
+		function VKDevice:queuePresentKHR(queue, handle, imageIndex, waitSemaphore, presentId)
 			swapchains[0] = handle
 			imageIndices[0] = imageIndex
 			if waitSemaphore then
@@ -1120,8 +1126,32 @@ return function(vk)
 				info.waitSemaphoreCount = 0
 			end
 
+			if presentId then
+				presentIds[0] = presentId
+				info.pNext = idInfo
+			else
+				info.pNext = nil
+			end
+
 			return self.v1_0.vkQueuePresentKHR(queue, info)
 		end
+	end
+
+	---@param swapchain vk.ffi.SwapchainKHR
+	---@param presentId number
+	---@param timeout number? # Nanoseconds, or endless
+	---@return vk.Result result
+	function VKDevice:waitForPresentKHR(swapchain, presentId, timeout)
+		return self.v1_0.vkWaitForPresentKHR(self.handle, swapchain, presentId, timeout or 0xFFFFFFFFFFFFFFFF)
+	end
+
+	local freeCommandBuffer = ffi.new("VkCommandBuffer[1]")
+
+	---@param pool vk.ffi.CommandPool
+	---@param commandBuffer vk.ffi.CommandBuffer
+	function VKDevice:freeCommandBuffers(pool, commandBuffer)
+		freeCommandBuffer[0] = commandBuffer
+		self.v1_0.vkFreeCommandBuffers(self.handle, pool, 1, freeCommandBuffer)
 	end
 
 	---@class vk.Device.Fns
@@ -1174,6 +1204,8 @@ return function(vk)
 	---@field vkGetSwapchainImagesKHR fun(device: vk.ffi.Device, swapchain: vk.ffi.SwapchainKHR, count: ffi.cdata*, images: ffi.cdata*?): vk.ffi.Result
 	---@field vkAcquireNextImageKHR fun(device: vk.ffi.Device, swapchain: vk.ffi.SwapchainKHR, timeout: number, semaphore: vk.ffi.Semaphore?, fence: vk.ffi.Fence?, imageIndex: ffi.cdata*): vk.ffi.Result
 	---@field vkQueuePresentKHR fun(queue: vk.ffi.Queue, info: vk.ffi.PresentInfoKHR): vk.ffi.Result
+	---@field vkWaitForPresentKHR fun(device: vk.ffi.Device, swapchain: vk.ffi.SwapchainKHR, presentId: number, timeout: number): vk.Result
+	---@field vkFreeCommandBuffers fun(device: vk.ffi.Device, pool: vk.ffi.CommandPool, count: number, buffers: ffi.cdata*)
 	---@field vkCreateSampler fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, sampler: ffi.cdata*): vk.ffi.Result
 	---@field vkDestroySampler fun(device: vk.ffi.Device, sampler: vk.ffi.Sampler, allocator: ffi.cdata*?)
 	---@field vkCmdPushConstants fun(commandBuffer: vk.ffi.CommandBuffer, layout: vk.ffi.PipelineLayout, stageFlags: number, offset: number, size: number, pValues: ffi.cdata*)
@@ -1249,6 +1281,8 @@ return function(vk)
 		vkGetSwapchainImagesKHR = "VkResult(*)(VkDevice, VkSwapchainKHR, uint32_t*, VkImage*)",
 		vkAcquireNextImageKHR = "VkResult(*)(VkDevice, VkSwapchainKHR, uint64_t, VkSemaphore, VkFence, uint32_t*)",
 		vkQueuePresentKHR = "VkResult(*)(VkQueue, const VkPresentInfoKHR*)",
+		vkWaitForPresentKHR = "VkResult(*)(VkDevice, VkSwapchainKHR, uint64_t, uint64_t)",
+		vkFreeCommandBuffers = "void(*)(VkDevice, VkCommandPool, uint32_t, const VkCommandBuffer*)",
 		vkCreateSampler = "VkResult(*)(VkDevice, const VkSamplerCreateInfo*, const VkAllocationCallbacks*, VkSampler*)",
 		vkDestroySampler = "void(*)(VkDevice, VkSampler, const VkAllocationCallbacks*)",
 		vkDestroyDescriptorPool = "void(*)(VkDevice, VkDescriptorPool, const VkAllocationCallbacks*)",

@@ -19,6 +19,7 @@ return function(vk)
 	---@field queueCreateInfos vk.DeviceQueueCreateInfo[]
 	---@field enabledExtensionNames vk.DeviceExtensionName[]
 	---@field enabledFeatures vk.ffi.PhysicalDeviceFeatures?
+	---@field next ffi.cdata*? # The feature structures of the extensions being enabled, chained
 
 	local device = vk.DeviceArray(1)
 
@@ -59,6 +60,10 @@ return function(vk)
 		end
 
 		local deviceCreateInfo = vk.DeviceCreateInfo({
+			-- The features an extension added are enabled by chaining their own
+			-- structures onto the device, which is what `next` is for: the 1.0
+			-- fields below cannot name one.
+			pNext = info.next,
 			queueCreateInfoCount = queueCreateInfoCount,
 			pQueueCreateInfos = queueCreateInfos,
 			enabledExtensionCount = extensionCount,

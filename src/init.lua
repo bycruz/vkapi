@@ -58,6 +58,10 @@ local vkEnums = require("vkapi.ffi.enums")
 ---@field XlibSurfaceCreateInfoKHR fun(init: vk.ffi.XlibSurfaceCreateInfoKHR?): vk.ffi.XlibSurfaceCreateInfoKHR
 ---@field Win32SurfaceCreateInfoKHR fun(init: vk.ffi.Win32SurfaceCreateInfoKHR?): vk.ffi.Win32SurfaceCreateInfoKHR
 ---@field PresentInfoKHR fun(init: vk.ffi.PresentInfoKHR?): vk.ffi.PresentInfoKHR
+---@field PresentIdKHR fun(init: vk.ffi.PresentIdKHR?): vk.ffi.PresentIdKHR
+---@field PhysicalDeviceFeatures2 fun(init: vk.ffi.PhysicalDeviceFeatures2?): vk.ffi.PhysicalDeviceFeatures2
+---@field PhysicalDevicePresentIdFeaturesKHR fun(init: vk.ffi.PhysicalDevicePresentIdFeaturesKHR?): vk.ffi.PhysicalDevicePresentIdFeaturesKHR
+---@field PhysicalDevicePresentWaitFeaturesKHR fun(init: vk.ffi.PhysicalDevicePresentWaitFeaturesKHR?): vk.ffi.PhysicalDevicePresentWaitFeaturesKHR
 ---@field RenderPassBeginInfo fun(init: vk.ffi.RenderPassBeginInfo?): vk.ffi.RenderPassBeginInfo
 ---@field PhysicalDeviceProperties fun(init: vk.ffi.PhysicalDeviceProperties?): vk.ffi.PhysicalDeviceProperties
 ---@field PhysicalDeviceMemoryProperties fun(init: vk.ffi.PhysicalDeviceMemoryProperties?): vk.ffi.PhysicalDeviceMemoryProperties
@@ -203,6 +207,10 @@ do
 	defStruct("XlibSurfaceCreateInfoKHR", "XLIB_SURFACE_CREATE_INFO_KHR")
 	defStruct("Win32SurfaceCreateInfoKHR", "WIN32_SURFACE_CREATE_INFO_KHR")
 	defStruct("PresentInfoKHR", "PRESENT_INFO_KHR")
+	defStruct("PresentIdKHR", "PRESENT_ID_KHR")
+	defStruct("PhysicalDevicePresentIdFeaturesKHR", "PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR")
+	defStruct("PhysicalDevicePresentWaitFeaturesKHR", "PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR")
+	defStruct("PhysicalDeviceFeatures2", "PHYSICAL_DEVICE_FEATURES_2")
 	defStruct("RenderPassBeginInfo", "RENDER_PASS_BEGIN_INFO")
 	defType("PhysicalDeviceProperties")
 	defType("PhysicalDeviceMemoryProperties")
@@ -340,6 +348,20 @@ do
 		local features = vk.PhysicalDeviceFeatures()
 		C.vkGetPhysicalDeviceFeatures(physicalDevice, features)
 		return features --[[@as vk.ffi.PhysicalDeviceFeatures]]
+	end
+
+	--- The 1.1 way of asking what a device supports: the features this version
+	--- knows about are written into the returned structure, and the ones an
+	--- extension added are written into the structures chained onto it -- which
+	--- is the only way to ask about those, since they are not fields of the 1.0
+	--- structure. Both are read back the same way: out of what was passed in.
+	---@param physicalDevice vk.ffi.PhysicalDevice
+	---@param next ffi.cdata*? # The feature structures of the extensions to ask about, chained
+	---@return vk.ffi.PhysicalDeviceFeatures2
+	function vk.getPhysicalDeviceFeatures2(physicalDevice, next)
+		local features = vk.PhysicalDeviceFeatures2({ pNext = next })
+		C.vkGetPhysicalDeviceFeatures2(physicalDevice, features)
+		return features --[[@as vk.ffi.PhysicalDeviceFeatures2]]
 	end
 
 	---@param physicalDevice vk.ffi.PhysicalDevice
