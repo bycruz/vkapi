@@ -757,6 +757,31 @@ return function(vk)
 		return sets
 	end
 
+	--- Hands descriptor sets back to the pool they came from, which is what a pool made
+	--- with FREE_DESCRIPTOR_SET is for: how many sets a pool holds is fixed when it is
+	--- made, so a program that makes one per texture runs out of sets rather than out of
+	--- memory.
+	---@param pool vk.ffi.DescriptorPool
+	---@param sets vk.ffi.DescriptorSet[]
+	---@param allocator ffi.cdata*?
+	function VKDevice:freeDescriptorSets(pool, sets, allocator)
+		local count = #sets
+
+		if count == 0 then
+			return
+		end
+
+		local array = vk.DescriptorSetArray(count)
+		for index, set in ipairs(sets) do
+			array[index - 1] = set
+		end
+
+		local result = self.v1_0.vkFreeDescriptorSets(self.handle, pool, count, array)
+		if result ~= 0 then
+			error("Failed to free Vulkan descriptor sets, error code: " .. tostring(result))
+		end
+	end
+
 	---@param count number
 	---@param writes vk.ffi.WriteDescriptorSet[]
 	function VKDevice:updateDescriptorSets(count, writes)
@@ -1175,6 +1200,7 @@ return function(vk)
 	---@field vkCreateDescriptorSetLayout fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, layout: ffi.cdata*): vk.ffi.Result
 	---@field vkCreateDescriptorPool fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, pool: ffi.cdata*): vk.ffi.Result
 	---@field vkAllocateDescriptorSets fun(device: vk.ffi.Device, info: ffi.cdata*, descriptorSets: ffi.cdata*): vk.ffi.Result
+	---@field vkFreeDescriptorSets fun(device: vk.ffi.Device, pool: vk.ffi.DescriptorPool, count: number, sets: ffi.cdata*): vk.ffi.Result
 	---@field vkUpdateDescriptorSets fun(device: vk.ffi.Device, writeCount: number, writes: ffi.cdata*, copyCount: number, copies: ffi.cdata*?)
 	---@field vkAllocateCommandBuffers fun(device: vk.ffi.Device, info: ffi.cdata*, commandBuffers: ffi.cdata*): vk.ffi.Result
 	---@field vkBeginCommandBuffer fun(commandBuffer: vk.ffi.CommandBuffer, info: vk.ffi.CommandBufferBeginInfo?): vk.ffi.Result
@@ -1251,6 +1277,7 @@ return function(vk)
 		vkCreateDescriptorSetLayout = "VkResult(*)(VkDevice, const VkDescriptorSetLayoutCreateInfo*, const VkAllocationCallbacks*, VkDescriptorSetLayout*)",
 		vkCreateDescriptorPool = "VkResult(*)(VkDevice, const VkDescriptorPoolCreateInfo*, const VkAllocationCallbacks*, VkDescriptorPool*)",
 		vkAllocateDescriptorSets = "VkResult(*)(VkDevice, const VkDescriptorSetAllocateInfo*, VkDescriptorSet*)",
+		vkFreeDescriptorSets = "VkResult(*)(VkDevice, VkDescriptorPool, uint32_t, const VkDescriptorSet*)",
 		vkUpdateDescriptorSets = "void(*)(VkDevice, uint32_t, const VkWriteDescriptorSet*, uint32_t, const void*)",
 		vkAllocateCommandBuffers = "VkResult(*)(VkDevice, const VkCommandBufferAllocateInfo*, VkCommandBuffer*)",
 		vkBeginCommandBuffer = "VkResult(*)(VkCommandBuffer, const VkCommandBufferBeginInfo*)",
