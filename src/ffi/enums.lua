@@ -1,4 +1,7 @@
 ---@class vk.RawEnums
+---@field WHOLE_SIZE integer
+---@field REMAINING_ARRAY_LAYERS integer
+---@field REMAINING_MIP_LEVELS integer
 local vk = {}
 
 ---@enum vk.ApiVersion

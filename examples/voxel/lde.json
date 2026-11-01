@@ -2,7 +2,16 @@
 	"name": "voxel",
 	"version": "0.1.0",
 	"dependencies": {
-		"vkapi": { "path": "../.." },
-		"winit": { "git": "https://github.com/bycruz/winit" }
+		"vkapi": {
+			"path": "../.."
+		},
+		"winit": {
+			"git": "https://github.com/bycruz/winit"
+		}
+	},
+	"devDependencies": {
+		"lde-build": {
+			"git": "https://github.com/lde-org/lde"
+		}
 	}
 }

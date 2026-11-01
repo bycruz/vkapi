@@ -111,9 +111,9 @@ end
 
 ---@param w number
 ---@param h number
----@return vk.ffi.Image
----@return vk.ffi.DeviceMemory
----@return vk.ffi.ImageView
+---@return VkImage
+---@return VkDeviceMemory
+---@return VkImageView
 local function createDepthResources(w, h)
 	local img = device:createImage({
 		imageType = vk.ImageType.TYPE_2D,
@@ -154,9 +154,9 @@ local function createDepthResources(w, h)
 	return img, mem, view
 end
 
-local depthImage ---@type vk.ffi.Image
-local depthMemory ---@type vk.ffi.DeviceMemory
-local depthImageView ---@type vk.ffi.ImageView
+local depthImage ---@type VkImage
+local depthMemory ---@type VkDeviceMemory
+local depthImageView ---@type VkImageView
 
 -- ─── Render pass ─────────────────────────────────────────────────────────────
 
@@ -209,8 +209,8 @@ local renderPass = device:createRenderPass({
 
 -- ─── Swapchain ───────────────────────────────────────────────────────────────
 
-local imageViews = {} ---@type vk.ffi.ImageView[]
-local framebuffers = {} ---@type vk.ffi.Framebuffer[]
+local imageViews = {} ---@type VkImageView[]
+local framebuffers = {} ---@type VkFramebuffer[]
 
 local scissors = vk.Rect2DArray(1)
 local viewports = vk.ViewportArray(1)
@@ -244,8 +244,8 @@ swapchainInfo.compositeAlpha = vk.CompositeAlphaFlagBitsKHR.OPAQUE
 swapchainInfo.presentMode = vk.PresentModeKHR.IMMEDIATE
 swapchainInfo.clipped = 1
 
----@param oldSwapchain vk.ffi.SwapchainKHR?
----@return vk.ffi.SwapchainKHR
+---@param oldSwapchain VkSwapchainKHR?
+---@return VkSwapchainKHR
 local function buildSwapchain(oldSwapchain)
 	if oldSwapchain then
 		for _, fb in ipairs(framebuffers) do device:destroyFramebuffer(fb) end

@@ -1,19 +1,20 @@
 local ffi = require("ffi")
 
----@param vk vk
-return function(vk)
+---@param vk VkApi
+local function build(vk)
 	---@class vk.Device
-	---@field handle vk.ffi.Device
+	---@field handle VkDevice
 	---@field v1_0 vk.Device.Fns
-	local VKDevice = {}
-	VKDevice.__index = VKDevice
+	---@field new fun(handle: VkDevice): vk.Device
+	local Device = {}
+	Device.__index = Device
 
 	local buffer = vk.BufferArray(1)
 
-	---@param info vk.ffi.BufferCreateInfo
+	---@param info VkBufferCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.Buffer
-	function VKDevice:createBuffer(info, allocator)
+	---@return VkBuffer
+	function Device:createBuffer(info, allocator)
 		local result = self.v1_0.vkCreateBuffer(self.handle, vk.BufferCreateInfo(info), allocator, buffer)
 		if result ~= 0 then
 			error("Failed to create Vulkan buffer, error code: " .. tostring(result))
@@ -21,18 +22,18 @@ return function(vk)
 		return buffer[0]
 	end
 
-	---@param buffer vk.ffi.Buffer
+	---@param buffer VkBuffer
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroyBuffer(buffer, allocator)
+	function Device:destroyBuffer(buffer, allocator)
 		self.v1_0.vkDestroyBuffer(self.handle, buffer, allocator)
 	end
 
 	local shaderModule = vk.ShaderModuleArray(1)
 
-	---@param info vk.ffi.ShaderModuleCreateInfo
+	---@param info VkShaderModuleCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.ShaderModule
-	function VKDevice:createShaderModule(info, allocator)
+	---@return VkShaderModule
+	function Device:createShaderModule(info, allocator)
 		local result = self.v1_0.vkCreateShaderModule(self.handle, vk.ShaderModuleCreateInfo(info), allocator, shaderModule)
 		if result ~= 0 then
 			error("Failed to create Vulkan shader module, error code: " .. tostring(result))
@@ -42,10 +43,10 @@ return function(vk)
 
 	local pipelineLayout = vk.PipelineLayoutArray(1)
 
-	---@param info vk.ffi.PipelineLayoutCreateInfo
+	---@param info VkPipelineLayoutCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.PipelineLayout
-	function VKDevice:createPipelineLayout(info, allocator)
+	---@return VkPipelineLayout
+	function Device:createPipelineLayout(info, allocator)
 		local result = self.v1_0.vkCreatePipelineLayout(self.handle, vk.PipelineLayoutCreateInfo(info), allocator, pipelineLayout)
 		if result ~= 0 then
 			error("Failed to create Vulkan pipeline layout, error code: " .. tostring(result))
@@ -55,12 +56,12 @@ return function(vk)
 
 	---@class vk.PipelineShaderStageCreateInfo
 	---@field stage vk.ShaderStageFlagBits
-	---@field module vk.ffi.ShaderModule
+	---@field module VkShaderModule
 	---@field name string?
 
 	---@class vk.ComputePipelineCreateInfo
 	---@field stage vk.PipelineShaderStageCreateInfo
-	---@field layout vk.ffi.PipelineLayout
+	---@field layout VkPipelineLayout
 
 	---@class vk.VertexInputBindingDescription
 	---@field binding number
@@ -136,15 +137,15 @@ return function(vk)
 	---@field depthStencilState vk.PipelineDepthStencilStateCreateInfo?
 	---@field colorBlendState vk.PipelineColorBlendStateCreateInfo?
 	---@field dynamicState vk.PipelineDynamicStateCreateInfo?
-	---@field layout vk.ffi.PipelineLayout
-	---@field renderPass vk.ffi.RenderPass
+	---@field layout VkPipelineLayout
+	---@field renderPass VkRenderPass
 	---@field subpass number?
 
-	---@param pipelineCache vk.ffi.PipelineCache?
+	---@param pipelineCache VkPipelineCache?
 	---@param infos vk.GraphicsPipelineCreateInfo[]
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.Pipeline[]
-	function VKDevice:createGraphicsPipelines(pipelineCache, infos, allocator)
+	---@return VkPipeline[]
+	function Device:createGraphicsPipelines(pipelineCache, infos, allocator)
 		local count = #infos
 		local infoArray = vk.GraphicsPipelineCreateInfoArray(count)
 
@@ -159,7 +160,7 @@ return function(vk)
 				stages[j - 1].pName = stage.name or "main"
 			end
 
-			---@type vk.ffi.PipelineVertexInputStateCreateInfo?
+			---@type VkPipelineVertexInputStateCreateInfo?
 			local vertexInputState = nil
 			if info.vertexInputState then
 				local bindings = info.vertexInputState.bindings or {}
@@ -188,7 +189,7 @@ return function(vk)
 				})
 			end
 
-			---@type vk.ffi.PipelineInputAssemblyStateCreateInfo?
+			---@type VkPipelineInputAssemblyStateCreateInfo?
 			local inputAssemblyState = nil
 			if info.inputAssemblyState then
 				inputAssemblyState = vk.PipelineInputAssemblyStateCreateInfo({
@@ -197,7 +198,7 @@ return function(vk)
 				})
 			end
 
-			---@type vk.ffi.PipelineViewportStateCreateInfo?
+			---@type VkPipelineViewportStateCreateInfo?
 			local viewportState = nil
 			if info.viewportState then
 				viewportState = vk.PipelineViewportStateCreateInfo({
@@ -206,7 +207,7 @@ return function(vk)
 				})
 			end
 
-			---@type vk.ffi.PipelineRasterizationStateCreateInfo?
+			---@type VkPipelineRasterizationStateCreateInfo?
 			local rasterizationState = nil
 			if info.rasterizationState then
 				local rs = info.rasterizationState ---@cast rs -nil
@@ -224,7 +225,7 @@ return function(vk)
 				})
 			end
 
-			---@type vk.ffi.PipelineMultisampleStateCreateInfo?
+			---@type VkPipelineMultisampleStateCreateInfo?
 			local multisampleState = nil
 			if info.multisampleState then
 				multisampleState = vk.PipelineMultisampleStateCreateInfo({
@@ -234,7 +235,7 @@ return function(vk)
 				})
 			end
 
-			---@type vk.ffi.PipelineDepthStencilStateCreateInfo?
+			---@type VkPipelineDepthStencilStateCreateInfo?
 			local depthStencilState = nil
 			if info.depthStencilState then
 				local ds = info.depthStencilState ---@cast ds -nil
@@ -246,7 +247,7 @@ return function(vk)
 				})
 			end
 
-			---@type vk.ffi.PipelineColorBlendStateCreateInfo?
+			---@type VkPipelineColorBlendStateCreateInfo?
 			local colorBlendState = nil
 			if info.colorBlendState then
 				local cb = info.colorBlendState ---@cast cb -nil
@@ -271,7 +272,7 @@ return function(vk)
 				})
 			end
 
-			---@type vk.ffi.PipelineDynamicStateCreateInfo?
+			---@type VkPipelineDynamicStateCreateInfo?
 			local dynamicState = nil
 			if info.dynamicState then
 				local ds = info.dynamicState.dynamicStates
@@ -314,17 +315,17 @@ return function(vk)
 
 	local pipeline = vk.PipelineArray(1)
 
-	---@param pipelineCache vk.ffi.PipelineCache?
+	---@param pipelineCache VkPipelineCache?
 	---@param info vk.ComputePipelineCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.Pipeline
-	function VKDevice:createComputePipeline(pipelineCache, info, allocator)
+	---@return VkPipeline
+	function Device:createComputePipeline(pipelineCache, info, allocator)
 		local createInfo = vk.ComputePipelineCreateInfo()
 		local stage = vk.PipelineShaderStageCreateInfo()
 		stage.stage = info.stage.stage
 		stage.module = info.stage.module
 		stage.pName = info.stage.name or "main"
-		ffi.copy(createInfo.stage, stage, ffi.sizeof(stage))
+		ffi.copy(createInfo.stage, stage, assert(ffi.sizeof(stage)))
 		createInfo.layout = info.layout
 		local result = self.v1_0.vkCreateComputePipelines(self.handle, pipelineCache or vk.NULL, 1, createInfo, allocator,
 			pipeline)
@@ -334,15 +335,15 @@ return function(vk)
 		return pipeline[0]
 	end
 
-	---@param pipeline vk.ffi.Pipeline
+	---@param pipeline VkPipeline
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroyPipeline(pipeline, allocator)
+	function Device:destroyPipeline(pipeline, allocator)
 		self.v1_0.vkDestroyPipeline(self.handle, pipeline, allocator)
 	end
 
-	---@param pipelineLayout vk.ffi.PipelineLayout
+	---@param pipelineLayout VkPipelineLayout
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroyPipelineLayout(pipelineLayout, allocator)
+	function Device:destroyPipelineLayout(pipelineLayout, allocator)
 		self.v1_0.vkDestroyPipelineLayout(self.handle, pipelineLayout, allocator)
 	end
 
@@ -386,8 +387,8 @@ return function(vk)
 
 	---@param info vk.RenderPassCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.RenderPass
-	function VKDevice:createRenderPass(info, allocator)
+	---@return VkRenderPass
+	function Device:createRenderPass(info, allocator)
 		local attachments = info.attachments or {}
 		local subpasses = info.subpasses
 		local dependencies = info.dependencies or {}
@@ -490,10 +491,10 @@ return function(vk)
 
 	local imageView = vk.ImageViewArray(1)
 
-	---@param info vk.ffi.ImageViewCreateInfo
+	---@param info VkImageViewCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.ImageView
-	function VKDevice:createImageView(info, allocator)
+	---@return VkImageView
+	function Device:createImageView(info, allocator)
 		local result = self.v1_0.vkCreateImageView(self.handle, vk.ImageViewCreateInfo(info), allocator, imageView)
 		if result ~= 0 then
 			error("Failed to create Vulkan image view, error code: " .. tostring(result))
@@ -503,10 +504,10 @@ return function(vk)
 
 	local framebuffer = vk.FramebufferArray(1)
 
-	---@param info vk.ffi.FramebufferCreateInfo
+	---@param info VkFramebufferCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.Framebuffer
-	function VKDevice:createFramebuffer(info, allocator)
+	---@return VkFramebuffer
+	function Device:createFramebuffer(info, allocator)
 		local result = self.v1_0.vkCreateFramebuffer(self.handle, vk.FramebufferCreateInfo(info), allocator, framebuffer)
 		if result ~= 0 then
 			error("Failed to create Vulkan framebuffer, error code: " .. tostring(result))
@@ -516,10 +517,10 @@ return function(vk)
 
 	local commandPool = vk.CommandPoolArray(1)
 
-	---@param info vk.ffi.CommandPoolCreateInfo
+	---@param info VkCommandPoolCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.CommandPool
-	function VKDevice:createCommandPool(info, allocator)
+	---@return VkCommandPool
+	function Device:createCommandPool(info, allocator)
 		local result = self.v1_0.vkCreateCommandPool(self.handle, vk.CommandPoolCreateInfo(info), allocator, commandPool)
 		if result ~= 0 then
 			error("Failed to create Vulkan command pool, error code: " .. tostring(result))
@@ -527,17 +528,17 @@ return function(vk)
 		return commandPool[0]
 	end
 
-	---@param buffer vk.ffi.Buffer
-	---@return vk.ffi.MemoryRequirements
-	function VKDevice:getBufferMemoryRequirements(buffer)
+	---@param buffer VkBuffer
+	---@return VkMemoryRequirements
+	function Device:getBufferMemoryRequirements(buffer)
 		local memRequirements = vk.MemoryRequirements()
 		self.v1_0.vkGetBufferMemoryRequirements(self.handle, buffer, memRequirements)
 		return memRequirements
 	end
 
-	---@param image vk.ffi.Image
-	---@return vk.ffi.MemoryRequirements
-	function VKDevice:getImageMemoryRequirements(image)
+	---@param image VkImage
+	---@return VkMemoryRequirements
+	function Device:getImageMemoryRequirements(image)
 		local memRequirements = vk.MemoryRequirements()
 		self.v1_0.vkGetImageMemoryRequirements(self.handle, image, memRequirements)
 		return memRequirements
@@ -545,10 +546,10 @@ return function(vk)
 
 	local image = vk.ImageArray(1)
 
-	---@param info vk.ffi.CreateImageInfo
+	---@param info VkImageCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.Image
-	function VKDevice:createImage(info, allocator)
+	---@return VkImage
+	function Device:createImage(info, allocator)
 		local result = self.v1_0.vkCreateImage(self.handle, vk.ImageCreateInfo(info), allocator, image)
 		if result ~= 0 then
 			error("Failed to create Vulkan image, error code: " .. tostring(result))
@@ -556,10 +557,10 @@ return function(vk)
 		return image[0]
 	end
 
-	---@param image vk.ffi.Image
-	---@param memory vk.ffi.DeviceMemory
-	---@param memoryOffset vk.ffi.DeviceSize
-	function VKDevice:bindImageMemory(image, memory, memoryOffset)
+	---@param image VkImage
+	---@param memory VkDeviceMemory
+	---@param memoryOffset VkDeviceSize
+	function Device:bindImageMemory(image, memory, memoryOffset)
 		local result = self.v1_0.vkBindImageMemory(self.handle, image, memory, memoryOffset)
 		if result ~= 0 then
 			error("Failed to bind image memory, error code: " .. tostring(result))
@@ -568,10 +569,10 @@ return function(vk)
 
 	local sampler = vk.SamplerArray(1)
 
-	---@param createInfo vk.ffi.SamplerCreateInfo
+	---@param createInfo VkSamplerCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.Sampler
-	function VKDevice:createSampler(createInfo, allocator)
+	---@return VkSampler
+	function Device:createSampler(createInfo, allocator)
 		local info = vk.SamplerCreateInfo(createInfo)
 		local result = self.v1_0.vkCreateSampler(self.handle, info, allocator, sampler)
 		if result ~= 0 then
@@ -580,78 +581,78 @@ return function(vk)
 		return sampler[0]
 	end
 
-	---@param sampler vk.ffi.Sampler
+	---@param sampler VkSampler
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroySampler(sampler, allocator)
+	function Device:destroySampler(sampler, allocator)
 		self.v1_0.vkDestroySampler(self.handle, sampler, allocator)
 	end
 
-	---@param imageView vk.ffi.ImageView
+	---@param imageView VkImageView
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroyImageView(imageView, allocator)
+	function Device:destroyImageView(imageView, allocator)
 		self.v1_0.vkDestroyImageView(self.handle, imageView, allocator)
 	end
 
-	---@param image vk.ffi.Image
+	---@param image VkImage
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroyImage(image, allocator)
+	function Device:destroyImage(image, allocator)
 		self.v1_0.vkDestroyImage(self.handle, image, allocator)
 	end
 
-	---@param renderPass vk.ffi.RenderPass
+	---@param renderPass VkRenderPass
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroyRenderPass(renderPass, allocator)
+	function Device:destroyRenderPass(renderPass, allocator)
 		self.v1_0.vkDestroyRenderPass(self.handle, renderPass, allocator)
 	end
 
-	---@param framebuffer vk.ffi.Framebuffer
+	---@param framebuffer VkFramebuffer
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroyFramebuffer(framebuffer, allocator)
+	function Device:destroyFramebuffer(framebuffer, allocator)
 		self.v1_0.vkDestroyFramebuffer(self.handle, framebuffer, allocator)
 	end
 
-	---@param commandPool vk.ffi.CommandPool
+	---@param commandPool VkCommandPool
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroyCommandPool(commandPool, allocator)
+	function Device:destroyCommandPool(commandPool, allocator)
 		self.v1_0.vkDestroyCommandPool(self.handle, commandPool, allocator)
 	end
 
-	---@param shaderModule vk.ffi.ShaderModule
+	---@param shaderModule VkShaderModule
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroyShaderModule(shaderModule, allocator)
+	function Device:destroyShaderModule(shaderModule, allocator)
 		self.v1_0.vkDestroyShaderModule(self.handle, shaderModule, allocator)
 	end
 
-	---@param fence vk.ffi.Fence
+	---@param fence VkFence
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroyFence(fence, allocator)
+	function Device:destroyFence(fence, allocator)
 		self.v1_0.vkDestroyFence(self.handle, fence, allocator)
 	end
 
-	---@param semaphore vk.ffi.Semaphore
+	---@param semaphore VkSemaphore
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroySemaphore(semaphore, allocator)
+	function Device:destroySemaphore(semaphore, allocator)
 		self.v1_0.vkDestroySemaphore(self.handle, semaphore, allocator)
 	end
 
-	---@param memory vk.ffi.DeviceMemory
+	---@param memory VkDeviceMemory
 	---@param allocator ffi.cdata*?
-	function VKDevice:freeMemory(memory, allocator)
+	function Device:freeMemory(memory, allocator)
 		self.v1_0.vkFreeMemory(self.handle, memory, allocator)
 	end
 
-	---@param commandPool vk.ffi.CommandPool
+	---@param commandPool VkCommandPool
 	---@param flags vk.CommandPoolResetFlagBits?
-	function VKDevice:resetCommandPool(commandPool, flags)
+	function Device:resetCommandPool(commandPool, flags)
 		local result = self.v1_0.vkResetCommandPool(self.handle, commandPool, flags or 0)
 		if result ~= 0 then
 			error("Failed to reset command pool, error code: " .. tostring(result))
 		end
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
+	---@param commandBuffer VkCommandBuffer
 	---@param flags vk.CommandBufferResetFlagBits?
-	function VKDevice:resetCommandBuffer(commandBuffer, flags)
+	function Device:resetCommandBuffer(commandBuffer, flags)
 		local result = self.v1_0.vkResetCommandBuffer(commandBuffer, flags or 0)
 		if result ~= 0 then
 			error("Failed to reset command buffer, error code: " .. tostring(result))
@@ -660,10 +661,10 @@ return function(vk)
 
 	local memory = vk.DeviceMemoryArray(1)
 
-	---@param info vk.ffi.MemoryAllocateInfo
+	---@param info VkMemoryAllocateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.DeviceMemory
-	function VKDevice:allocateMemory(info, allocator)
+	---@return VkDeviceMemory
+	function Device:allocateMemory(info, allocator)
 		local allocInfo = vk.MemoryAllocateInfo(info)
 		local result = self.v1_0.vkAllocateMemory(self.handle, allocInfo, allocator, memory)
 		if result ~= 0 then
@@ -672,22 +673,22 @@ return function(vk)
 		return memory[0]
 	end
 
-	---@param buffer vk.ffi.Buffer
-	---@param memory vk.ffi.DeviceMemory
-	---@param memoryOffset vk.ffi.DeviceSize
-	function VKDevice:bindBufferMemory(buffer, memory, memoryOffset)
+	---@param buffer VkBuffer
+	---@param memory VkDeviceMemory
+	---@param memoryOffset VkDeviceSize
+	function Device:bindBufferMemory(buffer, memory, memoryOffset)
 		local result = self.v1_0.vkBindBufferMemory(self.handle, buffer, memory, memoryOffset)
 		if result ~= 0 then
 			error("Failed to bind buffer memory, error code: " .. tostring(result))
 		end
 	end
 
-	---@param memory vk.ffi.DeviceMemory
+	---@param memory VkDeviceMemory
 	---@param offset number
 	---@param size number
 	---@param flags number?
 	---@return ffi.cdata*
-	function VKDevice:mapMemory(memory, offset, size, flags)
+	function Device:mapMemory(memory, offset, size, flags)
 		local data = ffi.new("void*[1]")
 		local result = self.v1_0.vkMapMemory(self.handle, memory, offset, size, flags or 0, data)
 		if result ~= 0 then
@@ -696,17 +697,17 @@ return function(vk)
 		return data[0]
 	end
 
-	---@param memory vk.ffi.DeviceMemory
-	function VKDevice:unmapMemory(memory)
+	---@param memory VkDeviceMemory
+	function Device:unmapMemory(memory)
 		self.v1_0.vkUnmapMemory(self.handle, memory)
 	end
 
 	local layout = vk.DescriptorSetLayoutArray(1)
 
-	---@param info vk.ffi.DescriptorSetLayoutCreateInfo
+	---@param info VkDescriptorSetLayoutCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.DescriptorSetLayout
-	function VKDevice:createDescriptorSetLayout(info, allocator)
+	---@return VkDescriptorSetLayout
+	function Device:createDescriptorSetLayout(info, allocator)
 		local result = self.v1_0.vkCreateDescriptorSetLayout(self.handle, vk.DescriptorSetLayoutCreateInfo(info), allocator, layout)
 		if result ~= 0 then
 			error("Failed to create Vulkan descriptor set layout, error code: " .. tostring(result))
@@ -716,10 +717,10 @@ return function(vk)
 
 	local pool = vk.DescriptorPoolArray(1)
 
-	---@param info vk.ffi.DescriptorPoolCreateInfo
+	---@param info VkDescriptorPoolCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.DescriptorPool
-	function VKDevice:createDescriptorPool(info, allocator)
+	---@return VkDescriptorPool
+	function Device:createDescriptorPool(info, allocator)
 		local result = self.v1_0.vkCreateDescriptorPool(self.handle, vk.DescriptorPoolCreateInfo(info), allocator, pool)
 		if result ~= 0 then
 			error("Failed to create Vulkan descriptor pool, error code: " .. tostring(result))
@@ -727,21 +728,21 @@ return function(vk)
 		return pool[0]
 	end
 
-	---@param layout vk.ffi.DescriptorSetLayout
+	---@param layout VkDescriptorSetLayout
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroyDescriptorSetLayout(layout, allocator)
+	function Device:destroyDescriptorSetLayout(layout, allocator)
 		self.v1_0.vkDestroyDescriptorSetLayout(self.handle, layout, allocator)
 	end
 
-	---@param pool vk.ffi.DescriptorPool
+	---@param pool VkDescriptorPool
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroyDescriptorPool(pool, allocator)
+	function Device:destroyDescriptorPool(pool, allocator)
 		self.v1_0.vkDestroyDescriptorPool(self.handle, pool, allocator)
 	end
 
-	---@param info vk.ffi.DescriptorSetAllocateInfo
-	---@return vk.ffi.DescriptorSet[]
-	function VKDevice:allocateDescriptorSets(info)
+	---@param info VkDescriptorSetAllocateInfo
+	---@return VkDescriptorSet[]
+	function Device:allocateDescriptorSets(info)
 		local allocInfo = vk.DescriptorSetAllocateInfo(info)
 		local descriptorSets = vk.DescriptorSetArray(allocInfo.descriptorSetCount)
 
@@ -761,10 +762,10 @@ return function(vk)
 	--- with FREE_DESCRIPTOR_SET is for: how many sets a pool holds is fixed when it is
 	--- made, so a program that makes one per texture runs out of sets rather than out of
 	--- memory.
-	---@param pool vk.ffi.DescriptorPool
-	---@param sets vk.ffi.DescriptorSet[]
+	---@param pool VkDescriptorPool
+	---@param sets VkDescriptorSet[]
 	---@param allocator ffi.cdata*?
-	function VKDevice:freeDescriptorSets(pool, sets, allocator)
+	function Device:freeDescriptorSets(pool, sets, allocator)
 		local count = #sets
 
 		if count == 0 then
@@ -783,14 +784,14 @@ return function(vk)
 	end
 
 	---@param count number
-	---@param writes vk.ffi.WriteDescriptorSet[]
-	function VKDevice:updateDescriptorSets(count, writes)
+	---@param writes VkWriteDescriptorSet[]
+	function Device:updateDescriptorSets(count, writes)
 		self.v1_0.vkUpdateDescriptorSets(self.handle, count, writes, 0, nil)
 	end
 
-	---@param info vk.ffi.CommandBufferAllocateInfo
-	---@return vk.ffi.CommandBuffer[]
-	function VKDevice:allocateCommandBuffers(info)
+	---@param info VkCommandBufferAllocateInfo
+	---@return VkCommandBuffer[]
+	function Device:allocateCommandBuffers(info)
 		local allocInfo = vk.CommandBufferAllocateInfo(info)
 		local commandBuffers = vk.CommandBufferArray(allocInfo.commandBufferCount)
 
@@ -806,125 +807,125 @@ return function(vk)
 		return commandBufferList
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
-	---@param info vk.ffi.CommandBufferBeginInfo
-	function VKDevice:beginCommandBuffer(commandBuffer, info)
+	---@param commandBuffer VkCommandBuffer
+	---@param info VkCommandBufferBeginInfo
+	function Device:beginCommandBuffer(commandBuffer, info)
 		local result = self.v1_0.vkBeginCommandBuffer(commandBuffer, info)
 		if result ~= 0 then
 			error("Failed to begin Vulkan command buffer, error code: " .. tostring(result))
 		end
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
-	function VKDevice:endCommandBuffer(commandBuffer)
+	---@param commandBuffer VkCommandBuffer
+	function Device:endCommandBuffer(commandBuffer)
 		local result = self.v1_0.vkEndCommandBuffer(commandBuffer)
 		if result ~= 0 then
 			error("Failed to end Vulkan command buffer, error code: " .. tostring(result))
 		end
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
-	---@param info vk.ffi.RenderPassBeginInfo
+	---@param commandBuffer VkCommandBuffer
+	---@param info VkRenderPassBeginInfo
 	---@param contents vk.SubpassContents
-	function VKDevice:cmdBeginRenderPass(commandBuffer, info, contents)
+	function Device:cmdBeginRenderPass(commandBuffer, info, contents)
 		self.v1_0.vkCmdBeginRenderPass(commandBuffer, info, contents)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
-	function VKDevice:cmdEndRenderPass(commandBuffer)
+	---@param commandBuffer VkCommandBuffer
+	function Device:cmdEndRenderPass(commandBuffer)
 		self.v1_0.vkCmdEndRenderPass(commandBuffer)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
+	---@param commandBuffer VkCommandBuffer
 	---@param pipelineBindPoint vk.PipelineBindPoint
-	---@param pipeline vk.ffi.Pipeline
-	function VKDevice:cmdBindPipeline(commandBuffer, pipelineBindPoint, pipeline)
+	---@param pipeline VkPipeline
+	function Device:cmdBindPipeline(commandBuffer, pipelineBindPoint, pipeline)
 		self.v1_0.vkCmdBindPipeline(commandBuffer, pipelineBindPoint, pipeline)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
+	---@param commandBuffer VkCommandBuffer
 	---@param pipelineBindPoint vk.PipelineBindPoint
-	---@param layout vk.ffi.PipelineLayout
+	---@param layout VkPipelineLayout
 	---@param firstSet number
 	---@param descriptorSetCount number
-	---@param descriptorSets vk.ffi.DescriptorSet[]
+	---@param descriptorSets VkDescriptorSet[]
 	---@param dynamicOffsetCount number
 	---@param dynamicOffsets ffi.cdata*?
-	function VKDevice:cmdBindDescriptorSets(commandBuffer, pipelineBindPoint, layout, firstSet, descriptorSetCount, descriptorSets, dynamicOffsetCount, dynamicOffsets)
+	function Device:cmdBindDescriptorSets(commandBuffer, pipelineBindPoint, layout, firstSet, descriptorSetCount, descriptorSets, dynamicOffsetCount, dynamicOffsets)
 		self.v1_0.vkCmdBindDescriptorSets(commandBuffer, pipelineBindPoint, layout, firstSet, descriptorSetCount, descriptorSets, dynamicOffsetCount, dynamicOffsets)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
+	---@param commandBuffer VkCommandBuffer
 	---@param vertexCount number
 	---@param instanceCount number
 	---@param firstVertex number
 	---@param firstInstance number
-	function VKDevice:cmdDraw(commandBuffer, vertexCount, instanceCount, firstVertex, firstInstance)
+	function Device:cmdDraw(commandBuffer, vertexCount, instanceCount, firstVertex, firstInstance)
 		self.v1_0.vkCmdDraw(commandBuffer, vertexCount, instanceCount, firstVertex, firstInstance)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
-	---@param dstBuffer vk.ffi.Buffer
-	---@param dstOffset vk.ffi.DeviceSize
-	---@param dataSize vk.ffi.DeviceSize
+	---@param commandBuffer VkCommandBuffer
+	---@param dstBuffer VkBuffer
+	---@param dstOffset VkDeviceSize
+	---@param dataSize VkDeviceSize
 	---@param pData ffi.cdata*
-	function VKDevice:cmdUpdateBuffer(commandBuffer, dstBuffer, dstOffset, dataSize, pData)
+	function Device:cmdUpdateBuffer(commandBuffer, dstBuffer, dstOffset, dataSize, pData)
 		self.v1_0.vkCmdUpdateBuffer(commandBuffer, dstBuffer, dstOffset, dataSize, pData)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
-	---@param srcBuffer vk.ffi.Buffer
-	---@param dstImage vk.ffi.Image
+	---@param commandBuffer VkCommandBuffer
+	---@param srcBuffer VkBuffer
+	---@param dstImage VkImage
 	---@param dstImageLayout vk.ImageLayout
 	---@param regionCount number
 	---@param pRegions ffi.cdata*
-	function VKDevice:cmdCopyBufferToImage(commandBuffer, srcBuffer, dstImage, dstImageLayout, regionCount, pRegions)
+	function Device:cmdCopyBufferToImage(commandBuffer, srcBuffer, dstImage, dstImageLayout, regionCount, pRegions)
 		self.v1_0.vkCmdCopyBufferToImage(commandBuffer, srcBuffer, dstImage, dstImageLayout, regionCount, pRegions)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
-	---@param srcImage vk.ffi.Image
+	---@param commandBuffer VkCommandBuffer
+	---@param srcImage VkImage
 	---@param srcImageLayout vk.ImageLayout
-	---@param dstBuffer vk.ffi.Buffer
+	---@param dstBuffer VkBuffer
 	---@param regionCount number
 	---@param pRegions ffi.cdata*
-	function VKDevice:cmdCopyImageToBuffer(commandBuffer, srcImage, srcImageLayout, dstBuffer, regionCount, pRegions)
+	function Device:cmdCopyImageToBuffer(commandBuffer, srcImage, srcImageLayout, dstBuffer, regionCount, pRegions)
 		self.v1_0.vkCmdCopyImageToBuffer(commandBuffer, srcImage, srcImageLayout, dstBuffer, regionCount, pRegions)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
-	---@param srcBuffer vk.ffi.Buffer
-	---@param dstBuffer vk.ffi.Buffer
+	---@param commandBuffer VkCommandBuffer
+	---@param srcBuffer VkBuffer
+	---@param dstBuffer VkBuffer
 	---@param regionCount number
 	---@param pRegions ffi.cdata*
-	function VKDevice:cmdCopyBuffer(commandBuffer, srcBuffer, dstBuffer, regionCount, pRegions)
+	function Device:cmdCopyBuffer(commandBuffer, srcBuffer, dstBuffer, regionCount, pRegions)
 		self.v1_0.vkCmdCopyBuffer(commandBuffer, srcBuffer, dstBuffer, regionCount, pRegions)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
+	---@param commandBuffer VkCommandBuffer
 	---@param groupCountX number
 	---@param groupCountY number
 	---@param groupCountZ number
-	function VKDevice:cmdDispatch(commandBuffer, groupCountX, groupCountY, groupCountZ)
+	function Device:cmdDispatch(commandBuffer, groupCountX, groupCountY, groupCountZ)
 		self.v1_0.vkCmdDispatch(commandBuffer, groupCountX, groupCountY, groupCountZ)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
+	---@param commandBuffer VkCommandBuffer
 	---@param srcStageMask vk.PipelineStageFlagBits
 	---@param dstStageMask vk.PipelineStageFlagBits
 	---@param imageMemoryBarrierCount number
 	---@param pImageMemoryBarriers ffi.cdata*?
 	---@param memoryBarrierCount number?
 	---@param pMemoryBarriers ffi.cdata*?
-	function VKDevice:cmdPipelineBarrier(commandBuffer, srcStageMask, dstStageMask, imageMemoryBarrierCount, pImageMemoryBarriers, memoryBarrierCount, pMemoryBarriers)
+	function Device:cmdPipelineBarrier(commandBuffer, srcStageMask, dstStageMask, imageMemoryBarrierCount, pImageMemoryBarriers, memoryBarrierCount, pMemoryBarriers)
 		self.v1_0.vkCmdPipelineBarrier(commandBuffer, srcStageMask, dstStageMask, 0, memoryBarrierCount or 0, pMemoryBarriers, 0, nil, imageMemoryBarrierCount, pImageMemoryBarriers)
 	end
 
 	---@param count number
-	---@param fences vk.ffi.Fence[]
+	---@param fences VkFence[]
 	---@param waitAll boolean
 	---@param timeout number
-	function VKDevice:waitForFences(count, fences, waitAll, timeout)
+	function Device:waitForFences(count, fences, waitAll, timeout)
 		local result = self.v1_0.vkWaitForFences(self.handle, count, fences, waitAll and 1 or 0, timeout)
 		if result ~= 0 then
 			error("Failed to wait for fences, error code: " .. tostring(result))
@@ -932,54 +933,54 @@ return function(vk)
 	end
 
 	---@param count number
-	---@param fences vk.ffi.Fence[]
-	function VKDevice:resetFences(count, fences)
+	---@param fences VkFence[]
+	function Device:resetFences(count, fences)
 		local result = self.v1_0.vkResetFences(self.handle, count, fences)
 		if result ~= 0 then
 			error("Failed to reset fences, error code: " .. tostring(result))
 		end
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
+	---@param commandBuffer VkCommandBuffer
 	---@param firstViewport number
 	---@param viewportCount number
 	---@param pViewports ffi.cdata*
-	function VKDevice:cmdSetViewport(commandBuffer, firstViewport, viewportCount, pViewports)
+	function Device:cmdSetViewport(commandBuffer, firstViewport, viewportCount, pViewports)
 		self.v1_0.vkCmdSetViewport(commandBuffer, firstViewport, viewportCount, pViewports)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
+	---@param commandBuffer VkCommandBuffer
 	---@param firstScissor number
 	---@param scissorCount number
 	---@param pScissors ffi.cdata*
-	function VKDevice:cmdSetScissor(commandBuffer, firstScissor, scissorCount, pScissors)
+	function Device:cmdSetScissor(commandBuffer, firstScissor, scissorCount, pScissors)
 		self.v1_0.vkCmdSetScissor(commandBuffer, firstScissor, scissorCount, pScissors)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
+	---@param commandBuffer VkCommandBuffer
 	---@param firstBinding number
 	---@param bindingCount number
 	---@param pBuffers ffi.cdata*
 	---@param pOffsets ffi.cdata*
-	function VKDevice:cmdBindVertexBuffers(commandBuffer, firstBinding, bindingCount, pBuffers, pOffsets)
+	function Device:cmdBindVertexBuffers(commandBuffer, firstBinding, bindingCount, pBuffers, pOffsets)
 		self.v1_0.vkCmdBindVertexBuffers(commandBuffer, firstBinding, bindingCount, pBuffers, pOffsets)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
-	---@param buffer vk.ffi.Buffer
+	---@param commandBuffer VkCommandBuffer
+	---@param buffer VkBuffer
 	---@param offset number
 	---@param indexType number
-	function VKDevice:cmdBindIndexBuffer(commandBuffer, buffer, offset, indexType)
+	function Device:cmdBindIndexBuffer(commandBuffer, buffer, offset, indexType)
 		self.v1_0.vkCmdBindIndexBuffer(commandBuffer, buffer, offset, indexType)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
+	---@param commandBuffer VkCommandBuffer
 	---@param indexCount number
 	---@param instanceCount number
 	---@param firstIndex number
 	---@param vertexOffset number
 	---@param firstInstance number
-	function VKDevice:cmdDrawIndexed(commandBuffer, indexCount, instanceCount, firstIndex, vertexOffset, firstInstance)
+	function Device:cmdDrawIndexed(commandBuffer, indexCount, instanceCount, firstIndex, vertexOffset, firstInstance)
 		self.v1_0.vkCmdDrawIndexed(commandBuffer, indexCount, instanceCount, firstIndex, vertexOffset, firstInstance)
 	end
 
@@ -989,38 +990,38 @@ return function(vk)
 	--- Every draw in the call shares the bound vertex buffers and index buffer,
 	--- so the commands select their geometry through firstIndex and
 	--- vertexOffset rather than by rebinding.
-	---@param commandBuffer vk.ffi.CommandBuffer
-	---@param buffer vk.ffi.Buffer
-	---@param offset vk.ffi.DeviceSize
+	---@param commandBuffer VkCommandBuffer
+	---@param buffer VkBuffer
+	---@param offset VkDeviceSize
 	---@param drawCount number
 	---@param stride number
-	function VKDevice:cmdDrawIndexedIndirect(commandBuffer, buffer, offset, drawCount, stride)
+	function Device:cmdDrawIndexedIndirect(commandBuffer, buffer, offset, drawCount, stride)
 		self.v1_0.vkCmdDrawIndexedIndirect(commandBuffer, buffer, offset, drawCount, stride)
 	end
 
-	---@param commandBuffer vk.ffi.CommandBuffer
-	---@param layout vk.ffi.PipelineLayout
+	---@param commandBuffer VkCommandBuffer
+	---@param layout VkPipelineLayout
 	---@param stageFlags vk.ShaderStageFlagBits
 	---@param offset number
 	---@param size number
 	---@param pValues ffi.cdata*
-	function VKDevice:cmdPushConstants(commandBuffer, layout, stageFlags, offset, size, pValues)
+	function Device:cmdPushConstants(commandBuffer, layout, stageFlags, offset, size, pValues)
 		self.v1_0.vkCmdPushConstants(commandBuffer, layout, stageFlags, offset, size, pValues)
 	end
 
-	---@param queue vk.ffi.Queue
+	---@param queue VkQueue
 	---@param count number
-	---@param submits vk.ffi.SubmitInfo[]
+	---@param submits VkSubmitInfo[]
 	---@param fence number?
-	function VKDevice:queueSubmit(queue, count, submits, fence)
+	function Device:queueSubmit(queue, count, submits, fence)
 		local result = self.v1_0.vkQueueSubmit(queue, count, submits, fence or 0)
 		if result ~= 0 then
 			error("Failed to submit to Vulkan queue, error code: " .. tostring(result))
 		end
 	end
 
-	---@param queue vk.ffi.Queue
-	function VKDevice:queueWaitIdle(queue)
+	---@param queue VkQueue
+	function Device:queueWaitIdle(queue)
 		local result = self.v1_0.vkQueueWaitIdle(queue)
 		if result ~= 0 then
 			error("Failed to wait for Vulkan queue idle, error code: " .. tostring(result))
@@ -1031,18 +1032,18 @@ return function(vk)
 
 	---@param queueFamilyIndex number
 	---@param queueIndex number
-	---@return vk.ffi.Queue
-	function VKDevice:getDeviceQueue(queueFamilyIndex, queueIndex)
+	---@return VkQueue
+	function Device:getDeviceQueue(queueFamilyIndex, queueIndex)
 		self.v1_0.vkGetDeviceQueue(self.handle, queueFamilyIndex, queueIndex, queue)
 		return queue[0]
 	end
 
 	local semaphore = vk.SemaphoreArray(1)
 
-	---@param info vk.ffi.SemaphoreCreateInfo
+	---@param info VkSemaphoreCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.Semaphore
-	function VKDevice:createSemaphore(info, allocator)
+	---@return VkSemaphore
+	function Device:createSemaphore(info, allocator)
 		local result = self.v1_0.vkCreateSemaphore(self.handle, vk.SemaphoreCreateInfo(info), allocator, semaphore)
 		if result ~= 0 then
 			error("Failed to create Vulkan semaphore, error code: " .. tostring(result))
@@ -1052,10 +1053,10 @@ return function(vk)
 
 	local fence = vk.FenceArray(1)
 
-	---@param info vk.ffi.FenceCreateInfo
+	---@param info VkFenceCreateInfo
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.Fence
-	function VKDevice:createFence(info, allocator)
+	---@return VkFence
+	function Device:createFence(info, allocator)
 		local result = self.v1_0.vkCreateFence(self.handle, vk.FenceCreateInfo(info), allocator, fence)
 		if result ~= 0 then
 			error("Failed to create Vulkan fence, error code: " .. tostring(result))
@@ -1063,18 +1064,18 @@ return function(vk)
 		return fence[0]
 	end
 
-	---@param swapchain vk.ffi.SwapchainKHR
+	---@param swapchain VkSwapchainKHR
 	---@param allocator ffi.cdata*?
-	function VKDevice:destroySwapchainKHR(swapchain, allocator)
+	function Device:destroySwapchainKHR(swapchain, allocator)
 		self.v1_0.vkDestroySwapchainKHR(self.handle, swapchain, allocator)
 	end
 
 	local swapchain = vk.SwapchainKHRArray(1)
 
-	---@param info vk.ffi.SwapchainCreateInfoKHR
+	---@param info VkSwapchainCreateInfoKHR
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.SwapchainKHR
-	function VKDevice:createSwapchainKHR(info, allocator)
+	---@return VkSwapchainKHR
+	function Device:createSwapchainKHR(info, allocator)
 		local result = self.v1_0.vkCreateSwapchainKHR(self.handle, info, allocator, swapchain)
 		if result ~= 0 then
 			error("Failed to create Vulkan swapchain, error code: " .. tostring(result))
@@ -1085,9 +1086,9 @@ return function(vk)
 
 	local count = ffi.new("uint32_t[1]")
 
-	---@param swapchain vk.ffi.SwapchainKHR
-	---@return vk.ffi.Image[]
-	function VKDevice:getSwapchainImagesKHR(swapchain)
+	---@param swapchain VkSwapchainKHR
+	---@return VkImage[]
+	function Device:getSwapchainImagesKHR(swapchain)
 		local result = self.v1_0.vkGetSwapchainImagesKHR(self.handle, swapchain, count, nil)
 		if result ~= 0 then
 			error("Failed to get swapchain image count, error code: " .. tostring(result))
@@ -1109,13 +1110,13 @@ return function(vk)
 
 	local imageIndex = ffi.new("uint32_t[1]")
 
-	---@param swapchain vk.ffi.SwapchainKHR
+	---@param swapchain VkSwapchainKHR
 	---@param timeout number
-	---@param semaphore vk.ffi.Semaphore?
-	---@param fence vk.ffi.Fence?
+	---@param semaphore VkSemaphore?
+	---@param fence VkFence?
 	---@return vk.Result result
 	---@return number imageIndex
-	function VKDevice:acquireNextImageKHR(swapchain, timeout, semaphore, fence)
+	function Device:acquireNextImageKHR(swapchain, timeout, semaphore, fence)
 		return self.v1_0.vkAcquireNextImageKHR(self.handle, swapchain, timeout, semaphore or 0, fence or 0, imageIndex), imageIndex[0]
 	end
 
@@ -1134,13 +1135,13 @@ return function(vk)
 		idInfo.swapchainCount = 1
 		idInfo.pPresentIds = presentIds
 
-		---@param queue vk.ffi.Queue
-		---@param handle vk.ffi.SwapchainKHR
+		---@param queue VkQueue
+		---@param handle VkSwapchainKHR
 		---@param imageIndex number
-		---@param waitSemaphore vk.ffi.Semaphore?
+		---@param waitSemaphore VkSemaphore?
 		---@param presentId number? # The number this present is, which a wait can name it by
 		---@return vk.Result result
-		function VKDevice:queuePresentKHR(queue, handle, imageIndex, waitSemaphore, presentId)
+		function Device:queuePresentKHR(queue, handle, imageIndex, waitSemaphore, presentId)
 			swapchains[0] = handle
 			imageIndices[0] = imageIndex
 			if waitSemaphore then
@@ -1162,106 +1163,107 @@ return function(vk)
 		end
 	end
 
-	---@param swapchain vk.ffi.SwapchainKHR
+	---@param swapchain VkSwapchainKHR
 	---@param presentId number
 	---@param timeout number? # Nanoseconds, or endless
 	---@return vk.Result result
-	function VKDevice:waitForPresentKHR(swapchain, presentId, timeout)
+	function Device:waitForPresentKHR(swapchain, presentId, timeout)
 		return self.v1_0.vkWaitForPresentKHR(self.handle, swapchain, presentId, timeout or 0xFFFFFFFFFFFFFFFF)
 	end
 
 	local freeCommandBuffer = ffi.new("VkCommandBuffer[1]")
 
-	---@param pool vk.ffi.CommandPool
-	---@param commandBuffer vk.ffi.CommandBuffer
-	function VKDevice:freeCommandBuffers(pool, commandBuffer)
+	---@param pool VkCommandPool
+	---@param commandBuffer VkCommandBuffer
+	function Device:freeCommandBuffers(pool, commandBuffer)
 		freeCommandBuffer[0] = commandBuffer
 		self.v1_0.vkFreeCommandBuffers(self.handle, pool, 1, freeCommandBuffer)
 	end
 
 	---@class vk.Device.Fns
-	---@field vkCreateBuffer fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, buffer: ffi.cdata*): vk.ffi.Result
-	---@field vkDestroyBuffer fun(device: vk.ffi.Device, buffer: vk.ffi.Buffer, allocator: ffi.cdata*?)
-	---@field vkCreateShaderModule fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, shaderModule: ffi.cdata*): vk.ffi.Result
-	---@field vkCreatePipelineLayout fun(device: vk.ffi.Device, info: vk.ffi.PipelineLayoutCreateInfo, allocator: ffi.cdata*?, pipelineLayout: ffi.cdata*): vk.ffi.Result
-	---@field vkCreateGraphicsPipelines fun(device: vk.ffi.Device, pipelineCache: vk.ffi.PipelineCache, count: number, infos: ffi.cdata*, allocator: ffi.cdata*?, pipelines: ffi.cdata*): vk.ffi.Result
-	---@field vkCreateRenderPass fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, renderPass: ffi.cdata*): vk.ffi.Result
-	---@field vkCreateImageView fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, imageView: ffi.cdata*): vk.ffi.Result
-	---@field vkCreateFramebuffer fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, framebuffer: ffi.cdata*): vk.ffi.Result
-	---@field vkGetBufferMemoryRequirements fun(device: vk.ffi.Device, buffer: vk.ffi.Buffer, memRequirements: ffi.cdata*)
-	---@field vkGetImageMemoryRequirements fun(device: vk.ffi.Device, image: vk.ffi.Image, memRequirements: ffi.cdata*)
-	---@field vkCreateImage fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, image: ffi.cdata*): vk.ffi.Result
-	---@field vkBindImageMemory fun(device: vk.ffi.Device, image: vk.ffi.Image, memory: vk.ffi.DeviceMemory, offset: number): vk.ffi.Result
-	---@field vkAllocateMemory fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, memory: ffi.cdata*): vk.ffi.Result
-	---@field vkBindBufferMemory fun(device: vk.ffi.Device, buffer: vk.ffi.Buffer, memory: vk.ffi.DeviceMemory, offset: number): vk.ffi.Result
-	---@field vkMapMemory fun(device: vk.ffi.Device, memory: vk.ffi.DeviceMemory, offset: number, size: number, flags: number, data: ffi.cdata*): vk.ffi.Result
-	---@field vkUnmapMemory fun(device: vk.ffi.Device, memory: vk.ffi.DeviceMemory)
-	---@field vkCreateCommandPool fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, commandPool: ffi.cdata*): vk.ffi.Result
-	---@field vkCreateDescriptorSetLayout fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, layout: ffi.cdata*): vk.ffi.Result
-	---@field vkCreateDescriptorPool fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, pool: ffi.cdata*): vk.ffi.Result
-	---@field vkAllocateDescriptorSets fun(device: vk.ffi.Device, info: ffi.cdata*, descriptorSets: ffi.cdata*): vk.ffi.Result
-	---@field vkFreeDescriptorSets fun(device: vk.ffi.Device, pool: vk.ffi.DescriptorPool, count: number, sets: ffi.cdata*): vk.ffi.Result
-	---@field vkUpdateDescriptorSets fun(device: vk.ffi.Device, writeCount: number, writes: ffi.cdata*, copyCount: number, copies: ffi.cdata*?)
-	---@field vkAllocateCommandBuffers fun(device: vk.ffi.Device, info: ffi.cdata*, commandBuffers: ffi.cdata*): vk.ffi.Result
-	---@field vkBeginCommandBuffer fun(commandBuffer: vk.ffi.CommandBuffer, info: vk.ffi.CommandBufferBeginInfo?): vk.ffi.Result
-	---@field vkEndCommandBuffer fun(commandBuffer: vk.ffi.CommandBuffer): vk.ffi.Result
-	---@field vkCmdBeginRenderPass fun(commandBuffer: vk.ffi.CommandBuffer, info: ffi.cdata*, contents: vk.SubpassContents)
-	---@field vkCmdEndRenderPass fun(commandBuffer: vk.ffi.CommandBuffer)
-	---@field vkCmdBindPipeline fun(commandBuffer: vk.ffi.CommandBuffer, pipelineBindPoint: vk.PipelineBindPoint, pipeline: vk.ffi.Pipeline)
-	---@field vkCmdBindDescriptorSets fun(commandBuffer: vk.ffi.CommandBuffer, pipelineBindPoint: vk.PipelineBindPoint, layout: vk.ffi.PipelineLayout, firstSet: number, count: number, sets: ffi.cdata*, dynamicOffsetCount: number, dynamicOffsets: ffi.cdata*?)
-	---@field vkCmdDraw fun(commandBuffer: vk.ffi.CommandBuffer, vertexCount: number, instanceCount: number, firstVertex: number, firstInstance: number)
-	---@field vkCmdUpdateBuffer fun(commandBuffer: vk.ffi.CommandBuffer, dstBuffer: vk.ffi.Buffer, dstOffset: number, dataSize: number, pData: ffi.cdata*)
-	---@field vkCmdCopyBufferToImage fun(commandBuffer: vk.ffi.CommandBuffer, srcBuffer: vk.ffi.Buffer, dstImage: vk.ffi.Image, dstImageLayout: vk.ImageLayout, regionCount: number, pRegions: ffi.cdata*)
-	---@field vkCmdCopyImageToBuffer fun(commandBuffer: vk.ffi.CommandBuffer, srcImage: vk.ffi.Image, srcImageLayout: vk.ImageLayout, dstBuffer: vk.ffi.Buffer, regionCount: number, pRegions: ffi.cdata*)
-	---@field vkCmdCopyBuffer fun(commandBuffer: vk.ffi.CommandBuffer, srcBuffer: vk.ffi.Buffer, dstBuffer: vk.ffi.Buffer, regionCount: number, pRegions: ffi.cdata*)
-	---@field vkCmdSetViewport fun(commandBuffer: vk.ffi.CommandBuffer, firstViewport: number, viewportCount: number, pViewports: ffi.cdata*)
-	---@field vkCmdSetScissor fun(commandBuffer: vk.ffi.CommandBuffer, firstScissor: number, scissorCount: number, pScissors: ffi.cdata*)
-	---@field vkCmdBindVertexBuffers fun(commandBuffer: vk.ffi.CommandBuffer, firstBinding: number, bindingCount: number, pBuffers: ffi.cdata*, pOffsets: ffi.cdata*)
-	---@field vkCmdBindIndexBuffer fun(commandBuffer: vk.ffi.CommandBuffer, buffer: vk.ffi.Buffer, offset: number, indexType: number)
-	---@field vkCmdDrawIndexed fun(commandBuffer: vk.ffi.CommandBuffer, indexCount: number, instanceCount: number, firstIndex: number, vertexOffset: number, firstInstance: number)
-	---@field vkQueueSubmit fun(queue: vk.ffi.Queue, submitCount: number, submits: ffi.cdata*, fence: number): vk.ffi.Result
-	---@field vkQueueWaitIdle fun(queue: vk.ffi.Queue): vk.ffi.Result
-	---@field vkGetDeviceQueue fun(device: vk.ffi.Device, queueFamilyIndex: number, queueIndex: number, queue: ffi.cdata*)
-	---@field vkCreateSemaphore fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, semaphore: ffi.cdata*): vk.ffi.Result
-	---@field vkCreateFence fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, fence: ffi.cdata*): vk.ffi.Result
-	---@field vkWaitForFences fun(device: vk.ffi.Device, fenceCount: number, pFences: ffi.cdata*, waitAll: number, timeout: number): vk.ffi.Result
-	---@field vkResetFences fun(device: vk.ffi.Device, fenceCount: number, pFences: ffi.cdata*): vk.ffi.Result
-	---@field vkCreateSwapchainKHR fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, swapchain: ffi.cdata*): vk.ffi.Result
-	---@field vkGetSwapchainImagesKHR fun(device: vk.ffi.Device, swapchain: vk.ffi.SwapchainKHR, count: ffi.cdata*, images: ffi.cdata*?): vk.ffi.Result
-	---@field vkAcquireNextImageKHR fun(device: vk.ffi.Device, swapchain: vk.ffi.SwapchainKHR, timeout: number, semaphore: vk.ffi.Semaphore?, fence: vk.ffi.Fence?, imageIndex: ffi.cdata*): vk.ffi.Result
-	---@field vkQueuePresentKHR fun(queue: vk.ffi.Queue, info: vk.ffi.PresentInfoKHR): vk.ffi.Result
-	---@field vkWaitForPresentKHR fun(device: vk.ffi.Device, swapchain: vk.ffi.SwapchainKHR, presentId: number, timeout: number): vk.Result
-	---@field vkFreeCommandBuffers fun(device: vk.ffi.Device, pool: vk.ffi.CommandPool, count: number, buffers: ffi.cdata*)
-	---@field vkCreateSampler fun(device: vk.ffi.Device, info: ffi.cdata*, allocator: ffi.cdata*?, sampler: ffi.cdata*): vk.ffi.Result
-	---@field vkDestroySampler fun(device: vk.ffi.Device, sampler: vk.ffi.Sampler, allocator: ffi.cdata*?)
-	---@field vkCmdPushConstants fun(commandBuffer: vk.ffi.CommandBuffer, layout: vk.ffi.PipelineLayout, stageFlags: number, offset: number, size: number, pValues: ffi.cdata*)
-	---@field vkCmdPipelineBarrier fun(commandBuffer: vk.ffi.CommandBuffer, srcStageMask: number, dstStageMask: number, dependencyFlags: number, memoryBarrierCount: number, pMemoryBarriers: ffi.cdata*?, bufferMemoryBarrierCount: number, pBufferMemoryBarriers: ffi.cdata*?, imageMemoryBarrierCount: number, pImageMemoryBarriers: ffi.cdata*?)
-	---@field vkCreateComputePipelines fun(device: vk.ffi.Device, pipelineCache: number, count: number, infos: ffi.cdata*, allocator: ffi.cdata*?, pipelines: ffi.cdata*): vk.ffi.Result
-	---@field vkCmdDispatch fun(commandBuffer: vk.ffi.CommandBuffer, groupCountX: number, groupCountY: number, groupCountZ: number)
-	---@field vkDestroyImage fun(device: vk.ffi.Device, image: vk.ffi.Image, allocator: ffi.cdata*?)
-	---@field vkDestroyPipeline fun(device: vk.ffi.Device, pipeline: vk.ffi.Pipeline, allocator: ffi.cdata*?)
-	---@field vkDestroyPipelineLayout fun(device: vk.ffi.Device, pipelineLayout: vk.ffi.PipelineLayout, allocator: ffi.cdata*?)
-	---@field vkDestroyRenderPass fun(device: vk.ffi.Device, renderPass: vk.ffi.RenderPass, allocator: ffi.cdata*?)
-	---@field vkDestroyImageView fun(device: vk.ffi.Device, imageView: vk.ffi.ImageView, allocator: ffi.cdata*?)
-	---@field vkDestroyFramebuffer fun(device: vk.ffi.Device, framebuffer: vk.ffi.Framebuffer, allocator: ffi.cdata*?)
-	---@field vkDestroyDescriptorSetLayout fun(device: vk.ffi.Device, layout: vk.ffi.DescriptorSetLayout, allocator: ffi.cdata*?)
-	---@field vkDestroyCommandPool fun(device: vk.ffi.Device, commandPool: vk.ffi.CommandPool, allocator: ffi.cdata*?)
-	---@field vkDestroyShaderModule fun(device: vk.ffi.Device, shaderModule: vk.ffi.ShaderModule, allocator: ffi.cdata*?)
-	---@field vkDestroyBuffer fun(device: vk.ffi.Device, buffer: vk.ffi.Buffer, allocator: ffi.cdata*?)
-	---@field vkFreeMemory fun(device: vk.ffi.Device, memory: vk.ffi.DeviceMemory, allocator: ffi.cdata*?)
-	---@field vkDestroySemaphore fun(device: vk.ffi.Device, semaphore: vk.ffi.Semaphore, allocator: ffi.cdata*?)
-	---@field vkDestroyFence fun(device: vk.ffi.Device, fence: vk.ffi.Fence, allocator: ffi.cdata*?)
-	---@field vkDestroySwapchainKHR fun(device: vk.ffi.Device, swapchain: vk.ffi.SwapchainKHR, allocator: ffi.cdata*?)
-	---@field vkDestroyDescriptorPool fun(device: vk.ffi.Device, pool: vk.ffi.DescriptorPool, allocator: ffi.cdata*?)
-	---@field vkResetCommandPool fun(device: vk.ffi.Device, commandPool: vk.ffi.CommandPool, flags: vk.CommandPoolResetFlagBits): vk.ffi.Result
-	---@field vkResetCommandBuffer fun(commandBuffer: vk.ffi.CommandBuffer, flags: vk.CommandBufferResetFlagBits): vk.ffi.Result
+	---@field vkCreateBuffer fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, buffer: ffi.cdata*): VkResult
+	---@field vkDestroyBuffer fun(device: VkDevice, buffer: VkBuffer, allocator: ffi.cdata*?)
+	---@field vkCreateShaderModule fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, shaderModule: ffi.cdata*): VkResult
+	---@field vkCreatePipelineLayout fun(device: VkDevice, info: VkPipelineLayoutCreateInfo, allocator: ffi.cdata*?, pipelineLayout: ffi.cdata*): VkResult
+	---@field vkCreateGraphicsPipelines fun(device: VkDevice, pipelineCache: VkPipelineCache, count: number, infos: ffi.cdata*, allocator: ffi.cdata*?, pipelines: ffi.cdata*): VkResult
+	---@field vkCreateRenderPass fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, renderPass: ffi.cdata*): VkResult
+	---@field vkCreateImageView fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, imageView: ffi.cdata*): VkResult
+	---@field vkCreateFramebuffer fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, framebuffer: ffi.cdata*): VkResult
+	---@field vkGetBufferMemoryRequirements fun(device: VkDevice, buffer: VkBuffer, memRequirements: ffi.cdata*)
+	---@field vkGetImageMemoryRequirements fun(device: VkDevice, image: VkImage, memRequirements: ffi.cdata*)
+	---@field vkCreateImage fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, image: ffi.cdata*): VkResult
+	---@field vkBindImageMemory fun(device: VkDevice, image: VkImage, memory: VkDeviceMemory, offset: number): VkResult
+	---@field vkAllocateMemory fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, memory: ffi.cdata*): VkResult
+	---@field vkBindBufferMemory fun(device: VkDevice, buffer: VkBuffer, memory: VkDeviceMemory, offset: number): VkResult
+	---@field vkMapMemory fun(device: VkDevice, memory: VkDeviceMemory, offset: number, size: number, flags: number, data: ffi.cdata*): VkResult
+	---@field vkUnmapMemory fun(device: VkDevice, memory: VkDeviceMemory)
+	---@field vkCreateCommandPool fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, commandPool: ffi.cdata*): VkResult
+	---@field vkCreateDescriptorSetLayout fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, layout: ffi.cdata*): VkResult
+	---@field vkCreateDescriptorPool fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, pool: ffi.cdata*): VkResult
+	---@field vkAllocateDescriptorSets fun(device: VkDevice, info: ffi.cdata*, descriptorSets: ffi.cdata*): VkResult
+	---@field vkFreeDescriptorSets fun(device: VkDevice, pool: VkDescriptorPool, count: number, sets: ffi.cdata*): VkResult
+	---@field vkUpdateDescriptorSets fun(device: VkDevice, writeCount: number, writes: ffi.cdata*, copyCount: number, copies: ffi.cdata*?)
+	---@field vkAllocateCommandBuffers fun(device: VkDevice, info: ffi.cdata*, commandBuffers: ffi.cdata*): VkResult
+	---@field vkBeginCommandBuffer fun(commandBuffer: VkCommandBuffer, info: VkCommandBufferBeginInfo?): VkResult
+	---@field vkEndCommandBuffer fun(commandBuffer: VkCommandBuffer): VkResult
+	---@field vkCmdBeginRenderPass fun(commandBuffer: VkCommandBuffer, info: ffi.cdata*, contents: vk.SubpassContents)
+	---@field vkCmdEndRenderPass fun(commandBuffer: VkCommandBuffer)
+	---@field vkCmdBindPipeline fun(commandBuffer: VkCommandBuffer, pipelineBindPoint: vk.PipelineBindPoint, pipeline: VkPipeline)
+	---@field vkCmdBindDescriptorSets fun(commandBuffer: VkCommandBuffer, pipelineBindPoint: vk.PipelineBindPoint, layout: VkPipelineLayout, firstSet: number, count: number, sets: ffi.cdata*, dynamicOffsetCount: number, dynamicOffsets: ffi.cdata*?)
+	---@field vkCmdDraw fun(commandBuffer: VkCommandBuffer, vertexCount: number, instanceCount: number, firstVertex: number, firstInstance: number)
+	---@field vkCmdUpdateBuffer fun(commandBuffer: VkCommandBuffer, dstBuffer: VkBuffer, dstOffset: number, dataSize: number, pData: ffi.cdata*)
+	---@field vkCmdCopyBufferToImage fun(commandBuffer: VkCommandBuffer, srcBuffer: VkBuffer, dstImage: VkImage, dstImageLayout: vk.ImageLayout, regionCount: number, pRegions: ffi.cdata*)
+	---@field vkCmdCopyImageToBuffer fun(commandBuffer: VkCommandBuffer, srcImage: VkImage, srcImageLayout: vk.ImageLayout, dstBuffer: VkBuffer, regionCount: number, pRegions: ffi.cdata*)
+	---@field vkCmdCopyBuffer fun(commandBuffer: VkCommandBuffer, srcBuffer: VkBuffer, dstBuffer: VkBuffer, regionCount: number, pRegions: ffi.cdata*)
+	---@field vkCmdSetViewport fun(commandBuffer: VkCommandBuffer, firstViewport: number, viewportCount: number, pViewports: ffi.cdata*)
+	---@field vkCmdSetScissor fun(commandBuffer: VkCommandBuffer, firstScissor: number, scissorCount: number, pScissors: ffi.cdata*)
+	---@field vkCmdBindVertexBuffers fun(commandBuffer: VkCommandBuffer, firstBinding: number, bindingCount: number, pBuffers: ffi.cdata*, pOffsets: ffi.cdata*)
+	---@field vkCmdBindIndexBuffer fun(commandBuffer: VkCommandBuffer, buffer: VkBuffer, offset: number, indexType: number)
+	---@field vkCmdDrawIndexed fun(commandBuffer: VkCommandBuffer, indexCount: number, instanceCount: number, firstIndex: number, vertexOffset: number, firstInstance: number)
+	---@field vkCmdDrawIndexedIndirect fun(commandBuffer: VkCommandBuffer, buffer: VkBuffer, offset: VkDeviceSize, drawCount: number, stride: number)
+	---@field vkQueueSubmit fun(queue: VkQueue, submitCount: number, submits: ffi.cdata*, fence: number): VkResult
+	---@field vkQueueWaitIdle fun(queue: VkQueue): VkResult
+	---@field vkGetDeviceQueue fun(device: VkDevice, queueFamilyIndex: number, queueIndex: number, queue: ffi.cdata*)
+	---@field vkCreateSemaphore fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, semaphore: ffi.cdata*): VkResult
+	---@field vkCreateFence fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, fence: ffi.cdata*): VkResult
+	---@field vkWaitForFences fun(device: VkDevice, fenceCount: number, pFences: ffi.cdata*, waitAll: number, timeout: number): VkResult
+	---@field vkResetFences fun(device: VkDevice, fenceCount: number, pFences: ffi.cdata*): VkResult
+	---@field vkCreateSwapchainKHR fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, swapchain: ffi.cdata*): VkResult
+	---@field vkGetSwapchainImagesKHR fun(device: VkDevice, swapchain: VkSwapchainKHR, count: ffi.cdata*, images: ffi.cdata*?): VkResult
+	---@field vkAcquireNextImageKHR fun(device: VkDevice, swapchain: VkSwapchainKHR, timeout: number, semaphore: VkSemaphore?, fence: VkFence?, imageIndex: ffi.cdata*): VkResult
+	---@field vkQueuePresentKHR fun(queue: VkQueue, info: VkPresentInfoKHR): VkResult
+	---@field vkWaitForPresentKHR fun(device: VkDevice, swapchain: VkSwapchainKHR, presentId: number, timeout: number): vk.Result
+	---@field vkFreeCommandBuffers fun(device: VkDevice, pool: VkCommandPool, count: number, buffers: ffi.cdata*)
+	---@field vkCreateSampler fun(device: VkDevice, info: ffi.cdata*, allocator: ffi.cdata*?, sampler: ffi.cdata*): VkResult
+	---@field vkDestroySampler fun(device: VkDevice, sampler: VkSampler, allocator: ffi.cdata*?)
+	---@field vkCmdPushConstants fun(commandBuffer: VkCommandBuffer, layout: VkPipelineLayout, stageFlags: number, offset: number, size: number, pValues: ffi.cdata*)
+	---@field vkCmdPipelineBarrier fun(commandBuffer: VkCommandBuffer, srcStageMask: number, dstStageMask: number, dependencyFlags: number, memoryBarrierCount: number, pMemoryBarriers: ffi.cdata*?, bufferMemoryBarrierCount: number, pBufferMemoryBarriers: ffi.cdata*?, imageMemoryBarrierCount: number, pImageMemoryBarriers: ffi.cdata*?)
+	---@field vkCreateComputePipelines fun(device: VkDevice, pipelineCache: VkPipelineCache, count: number, infos: ffi.cdata*, allocator: ffi.cdata*?, pipelines: ffi.cdata*): VkResult
+	---@field vkCmdDispatch fun(commandBuffer: VkCommandBuffer, groupCountX: number, groupCountY: number, groupCountZ: number)
+	---@field vkDestroyImage fun(device: VkDevice, image: VkImage, allocator: ffi.cdata*?)
+	---@field vkDestroyPipeline fun(device: VkDevice, pipeline: VkPipeline, allocator: ffi.cdata*?)
+	---@field vkDestroyPipelineLayout fun(device: VkDevice, pipelineLayout: VkPipelineLayout, allocator: ffi.cdata*?)
+	---@field vkDestroyRenderPass fun(device: VkDevice, renderPass: VkRenderPass, allocator: ffi.cdata*?)
+	---@field vkDestroyImageView fun(device: VkDevice, imageView: VkImageView, allocator: ffi.cdata*?)
+	---@field vkDestroyFramebuffer fun(device: VkDevice, framebuffer: VkFramebuffer, allocator: ffi.cdata*?)
+	---@field vkDestroyDescriptorSetLayout fun(device: VkDevice, layout: VkDescriptorSetLayout, allocator: ffi.cdata*?)
+	---@field vkDestroyCommandPool fun(device: VkDevice, commandPool: VkCommandPool, allocator: ffi.cdata*?)
+	---@field vkDestroyShaderModule fun(device: VkDevice, shaderModule: VkShaderModule, allocator: ffi.cdata*?)
+	---@field vkDestroyBuffer fun(device: VkDevice, buffer: VkBuffer, allocator: ffi.cdata*?)
+	---@field vkFreeMemory fun(device: VkDevice, memory: VkDeviceMemory, allocator: ffi.cdata*?)
+	---@field vkDestroySemaphore fun(device: VkDevice, semaphore: VkSemaphore, allocator: ffi.cdata*?)
+	---@field vkDestroyFence fun(device: VkDevice, fence: VkFence, allocator: ffi.cdata*?)
+	---@field vkDestroySwapchainKHR fun(device: VkDevice, swapchain: VkSwapchainKHR, allocator: ffi.cdata*?)
+	---@field vkDestroyDescriptorPool fun(device: VkDevice, pool: VkDescriptorPool, allocator: ffi.cdata*?)
+	---@field vkResetCommandPool fun(device: VkDevice, commandPool: VkCommandPool, flags: vk.CommandPoolResetFlagBits): VkResult
+	---@field vkResetCommandBuffer fun(commandBuffer: VkCommandBuffer, flags: vk.CommandBufferResetFlagBits): VkResult
 
 	---@format disable-next
 	local v1_0Types = {
 		vkCreateBuffer = "VkResult(*)(VkDevice, const VkBufferCreateInfo*, const VkAllocationCallbacks*, VkBuffer*)",
 		vkCreateShaderModule = "VkResult(*)(VkDevice, const VkShaderModuleCreateInfo*, const VkAllocationCallbacks*, VkShaderModule*)",
 		vkCreatePipelineLayout = "VkResult(*)(VkDevice, const VkPipelineLayoutCreateInfo*, const VkAllocationCallbacks*, VkPipelineLayout*)",
-		vkCreateGraphicsPipelines = "VkResult(*)(VkDevice, uint64_t, uint32_t, const VkGraphicsPipelineCreateInfo*, const VkAllocationCallbacks*, VkPipeline*)",
+		vkCreateGraphicsPipelines = "VkResult(*)(VkDevice, VkPipelineCache, uint32_t, const VkGraphicsPipelineCreateInfo*, const VkAllocationCallbacks*, VkPipeline*)",
 		vkCreateRenderPass = "VkResult(*)(VkDevice, const VkRenderPassCreateInfo*, const VkAllocationCallbacks*, VkRenderPass*)",
 		vkCreateImageView = "VkResult(*)(VkDevice, const VkImageViewCreateInfo*, const VkAllocationCallbacks*, VkImageView*)",
 		vkCreateFramebuffer = "VkResult(*)(VkDevice, const VkFramebufferCreateInfo*, const VkAllocationCallbacks*, VkFramebuffer*)",
@@ -1329,7 +1331,7 @@ return function(vk)
 		vkResetCommandPool = "VkResult(*)(VkDevice, VkCommandPool, VkFlags)",
 		vkResetCommandBuffer = "VkResult(*)(VkCommandBuffer, VkFlags)",
 		vkCmdPipelineBarrier = "void(*)(VkCommandBuffer, VkFlags, VkFlags, VkFlags, uint32_t, const void*, uint32_t, const void*, uint32_t, const VkImageMemoryBarrier*)",
-		vkCreateComputePipelines = "VkResult(*)(VkDevice, uint64_t, uint32_t, const VkComputePipelineCreateInfo*, const VkAllocationCallbacks*, VkPipeline*)",
+		vkCreateComputePipelines = "VkResult(*)(VkDevice, VkPipelineCache, uint32_t, const VkComputePipelineCreateInfo*, const VkAllocationCallbacks*, VkPipeline*)",
 		vkCmdDispatch = "void(*)(VkCommandBuffer, uint32_t, uint32_t, uint32_t)",
 		vkCmdPushConstants = "void(*)(VkCommandBuffer, VkPipelineLayout, VkShaderStageFlags, uint32_t, uint32_t, const void*)",
 		vkDestroyRenderPass = "void(*)(VkDevice, VkRenderPass, const VkAllocationCallbacks*)",
@@ -1341,24 +1343,24 @@ return function(vk)
 	-- device creation therefore leaks ids until the process dies with
 	-- "table overflow" (~153 devices), and costs ~230us per device. Parse each
 	-- signature exactly once, then reuse the ctype objects (~14ns per cast).
-	---@type table<string, ffi.ctype>
+	---@type table<string, ffi.ctype>?
 	local v1_0Ctypes
 
-	---@return table<string, ffi.ctype>
 	local function getV1_0Ctypes()
 		local ctypes = v1_0Ctypes
-		if not ctypes then
+		if ctypes == nil then
 			ctypes = {}
 			for name, funcType in pairs(v1_0Types) do
 				ctypes[name] = ffi.typeof(funcType)
 			end
 			v1_0Ctypes = ctypes
 		end
+		---@cast ctypes table<string, ffi.ctype>
 		return ctypes
 	end
 
-	---@param handle vk.ffi.Device
-	function VKDevice.new(handle)
+	---@param handle VkDevice
+	function Device.new(handle)
 		local ctypes = getV1_0Ctypes()
 
 		---@type vk.Device.Fns
@@ -1370,8 +1372,10 @@ return function(vk)
 		return setmetatable({
 			handle = handle,
 			v1_0 = v1_0
-		}, VKDevice)
+		}, Device)
 	end
 
-	return VKDevice
+	return Device
 end
+
+return build

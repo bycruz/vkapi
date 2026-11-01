@@ -7,12 +7,12 @@ local bit = require("bit")
 
 ---@class HeadlessContext
 ---@field instance vk.Instance
----@field physicalDevice vk.ffi.PhysicalDevice
+---@field physicalDevice VkPhysicalDevice
 ---@field device vk.Device
----@field queue vk.ffi.Queue
+---@field queue VkQueue
 ---@field queueFamilyIdx number
----@field commandPool vk.ffi.CommandPool
----@field memoryProperties vk.ffi.PhysicalDeviceMemoryProperties
+---@field commandPool VkCommandPool
+---@field memoryProperties VkPhysicalDeviceMemoryProperties
 ---@field findMemoryType fun(self:HeadlessContext, typeBits: number, propertyFlags: number): number?
 
 local M = {}
@@ -69,6 +69,7 @@ function M.createContext()
 
 	local memoryProperties = vk.getPhysicalDeviceMemoryProperties(physicalDevice)
 
+	---@type HeadlessContext
 	local ctx = {
 		instance = instance,
 		physicalDevice = physicalDevice,
@@ -100,7 +101,7 @@ end
 ---Allocate a staging buffer (HOST_VISIBLE | HOST_COHERENT) for readback.
 ---@param ctx HeadlessContext
 ---@param size number
----@return vk.ffi.Buffer, vk.ffi.DeviceMemory
+---@return VkBuffer, VkDeviceMemory
 function M.createStagingBuffer(ctx, size)
 	local device = ctx.device
 	local buffer = device:createBuffer({
@@ -128,7 +129,7 @@ end
 ---@param width number
 ---@param height number
 ---@param format vk.Format
----@return vk.ffi.Image, vk.ffi.DeviceMemory, vk.ffi.ImageView, vk.ffi.RenderPass, vk.ffi.Framebuffer
+---@return VkImage, VkDeviceMemory, VkImageView, VkRenderPass, VkFramebuffer
 function M.createColorAttachment(ctx, width, height, format)
 	local device = ctx.device
 
@@ -212,7 +213,7 @@ end
 
 ---Allocate a command buffer from the context's pool.
 ---@param ctx HeadlessContext
----@return vk.ffi.CommandBuffer
+---@return VkCommandBuffer
 function M.allocateCommandBuffer(ctx)
 	return ctx.device:allocateCommandBuffers({
 		commandPool = ctx.commandPool,
@@ -223,7 +224,7 @@ end
 
 ---Submit a single command buffer and wait for it to complete.
 ---@param ctx HeadlessContext
----@param cmdBuffer vk.ffi.CommandBuffer
+---@param cmdBuffer VkCommandBuffer
 function M.submitAndWait(ctx, cmdBuffer)
 	local device = ctx.device
 
@@ -249,7 +250,7 @@ end
 
 ---Map staging buffer memory and return pixel data as a Lua table of RGBA bytes.
 ---@param device vk.Device
----@param memory vk.ffi.DeviceMemory
+---@param memory VkDeviceMemory
 ---@param size number
 ---@return table[] -- each entry: { r, g, b, a }
 function M.readPixels(device, memory, size)

@@ -3,5 +3,8 @@
 	"description": "Cross Platform Vulkan API bindings for LuaJIT",
 	"authors": ["David Cruz <david@bycruz.dev>"],
 	"version": "0.1.2",
-	"dependencies": {}
+	"dependencies": {},
+	"devDependencies": {
+		"lde-test": {"git": "https://github.com/lde-org/lde"}
+	}
 }

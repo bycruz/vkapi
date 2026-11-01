@@ -57,7 +57,7 @@ local eventLoop = winit.EventLoop.new()
 local window = winit.Window.new(eventLoop, 800, 600)
 eventLoop:register(window)
 
----@type vk.ffi.SurfaceKHR
+---@type VkSurfaceKHR
 local surface
 
 if ffi.os == "Linux" then ---@cast window winit.x11.Window
@@ -101,8 +101,8 @@ local renderPass = device:createRenderPass({
 	}
 })
 
-local imageViews = {} ---@type vk.ffi.ImageView[]
-local framebuffers = {} ---@type vk.ffi.Framebuffer[]
+local imageViews = {} ---@type VkImageView[]
+local framebuffers = {} ---@type VkFramebuffer[]
 
 local scissors = vk.Rect2DArray(1)
 local viewports = vk.ViewportArray(1)
@@ -117,8 +117,8 @@ renderPassBeginInfo.pClearValues[0].color.float32[1] = 0.0
 renderPassBeginInfo.pClearValues[0].color.float32[2] = 0.0
 renderPassBeginInfo.pClearValues[0].color.float32[3] = 1.0
 
----@param oldSwapchain vk.ffi.SwapchainKHR?
----@return vk.ffi.SwapchainKHR
+---@param oldSwapchain VkSwapchainKHR?
+---@return VkSwapchainKHR
 local function buildSwapchain(oldSwapchain)
 	if oldSwapchain then
 		for _, fb in ipairs(framebuffers) do device:destroyFramebuffer(fb) end
@@ -188,10 +188,10 @@ end
 local swapchain = buildSwapchain(nil)
 local swapchainImages = device:getSwapchainImagesKHR(swapchain)
 
----@type vk.ffi.CommandPool[]
+---@type VkCommandPool[]
 local commandPools = {}
 
----@type vk.ffi.CommandBuffer[]
+---@type VkCommandBuffer[]
 local commandBuffers = {}
 
 for i = 1, #swapchainImages do
@@ -213,7 +213,7 @@ local sourcePath = debug.getinfo(1, "S").source:sub(2):gsub("^@", "")
 local targetFolder = sourcePath:match("(.*[/\\])") or ("." .. pathSep)
 local projectFolder = targetFolder .. ".." .. pathSep .. ".." .. pathSep
 
-local vertexModule ---@type vk.ffi.ShaderModule
+local vertexModule ---@type VkShaderModule
 do
 	local code = io.open(projectFolder .. "shaders" .. pathSep .. "triangle.vert.spv", "rb"):read("*a")
 	vertexModule = device:createShaderModule({
@@ -222,7 +222,7 @@ do
 	})
 end
 
-local fragmentModule ---@type vk.ffi.ShaderModule
+local fragmentModule ---@type VkShaderModule
 do
 	local code = io.open(projectFolder .. "shaders" .. pathSep .. "triangle.frag.spv", "rb"):read("*a")
 	fragmentModule = device:createShaderModule({
@@ -242,7 +242,7 @@ do
 	local memoryTypeIndex = nil ---@type number?
 	local properties = vk.getPhysicalDeviceMemoryProperties(physicalDevice)
 	for i = 0, properties.memoryTypeCount - 1 do
-		local memType = properties.memoryTypes[i] ---@type vk.ffi.MemoryType
+		local memType = properties.memoryTypes[i] ---@type VkMemoryType
 		if bit.band(memoryRequirements.memoryTypeBits, bit.lshift(1, i)) ~= 0 and
 			bit.band(memType.propertyFlags, vk.MemoryPropertyFlagBits.HOST_VISIBLE) ~= 0 and
 			bit.band(memType.propertyFlags, vk.MemoryPropertyFlagBits.HOST_COHERENT) ~= 0
@@ -283,7 +283,7 @@ do
 	local memoryTypeIndex = nil ---@type number?
 	local properties = vk.getPhysicalDeviceMemoryProperties(physicalDevice)
 	for i = 0, properties.memoryTypeCount - 1 do
-		local memType = properties.memoryTypes[i] ---@type vk.ffi.MemoryType
+		local memType = properties.memoryTypes[i] ---@type VkMemoryType
 		if bit.band(memoryRequirements.memoryTypeBits, bit.lshift(1, i)) ~= 0 and
 			bit.band(memType.propertyFlags, vk.MemoryPropertyFlagBits.HOST_VISIBLE) ~= 0 and
 			bit.band(memType.propertyFlags, vk.MemoryPropertyFlagBits.HOST_COHERENT) ~= 0

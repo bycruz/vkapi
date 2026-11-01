@@ -1,14 +1,15 @@
 local ffi = require("ffi")
 
----@param vk vk
-return function(vk)
-	local VKDevice = require("vkapi.device")(vk)
+---@param vk VkApi
+local function build(vk)
+	local Device = require("vkapi.device")(vk)
 
 	---@class vk.Instance
-	---@field handle vk.ffi.Instance
+	---@field handle VkInstance
 	---@field v1_0 vk.Instance.Fns
-	local VKInstance = {}
-	VKInstance.__index = VKInstance
+	---@field new fun(handle: VkInstance): vk.Instance
+	local Instance = {}
+	Instance.__index = Instance
 
 	---@class vk.DeviceQueueCreateInfo
 	---@field queueFamilyIndex integer
@@ -18,16 +19,16 @@ return function(vk)
 	---@class vk.DeviceCreateInfo
 	---@field queueCreateInfos vk.DeviceQueueCreateInfo[]
 	---@field enabledExtensionNames vk.DeviceExtensionName[]
-	---@field enabledFeatures vk.ffi.PhysicalDeviceFeatures?
+	---@field enabledFeatures VkPhysicalDeviceFeatures?
 	---@field next ffi.cdata*? # The feature structures of the extensions being enabled, chained
 
 	local device = vk.DeviceArray(1)
 
-	---@param physicalDevice vk.ffi.PhysicalDevice
+	---@param physicalDevice VkPhysicalDevice
 	---@param info vk.DeviceCreateInfo?
 	---@param allocator ffi.cdata*?
 	---@return vk.Device
-	function VKInstance:createDevice(physicalDevice, info, allocator)
+	function Instance:createDevice(physicalDevice, info, allocator)
 		info = info or {}
 
 		-- Convert queue create infos
@@ -76,13 +77,13 @@ return function(vk)
 			error("Failed to create Vulkan device, error code: " .. tostring(result))
 		end
 
-		return VKDevice.new(device[0])
+		return Device.new(device[0])
 	end
 
 	local deviceCount = ffi.new("uint32_t[1]", 0)
 
-	---@return vk.ffi.PhysicalDevice[]
-	function VKInstance:enumeratePhysicalDevices()
+	---@return VkPhysicalDevice[]
+	function Instance:enumeratePhysicalDevices()
 		local result = self.v1_0.vkEnumeratePhysicalDevices(self.handle, deviceCount, nil)
 		if result ~= 0 then
 			error("Failed to enumerate physical devices, error code: " .. tostring(result))
@@ -104,10 +105,10 @@ return function(vk)
 
 	local surface = vk.SurfaceKHRArray(1)
 
-	---@param createInfo vk.ffi.XlibSurfaceCreateInfoKHR
+	---@param createInfo VkXlibSurfaceCreateInfoKHR
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.SurfaceKHR
-	function VKInstance:createXlibSurfaceKHR(createInfo, allocator)
+	---@return VkSurfaceKHR
+	function Instance:createXlibSurfaceKHR(createInfo, allocator)
 		local result = self.v1_0.vkCreateXlibSurfaceKHR(self.handle, vk.XlibSurfaceCreateInfoKHR(createInfo), allocator, surface)
 		if result ~= 0 then
 			error("Failed to create Xlib surface, error code: " .. tostring(result))
@@ -116,10 +117,10 @@ return function(vk)
 		return surface[0]
 	end
 
-	---@param createInfo vk.ffi.Win32SurfaceCreateInfoKHR
+	---@param createInfo VkWin32SurfaceCreateInfoKHR
 	---@param allocator ffi.cdata*?
-	---@return vk.ffi.SurfaceKHR
-	function VKInstance:createWin32SurfaceKHR(createInfo, allocator)
+	---@return VkSurfaceKHR
+	function Instance:createWin32SurfaceKHR(createInfo, allocator)
 		-- Need to cast these to void* as they'll probably be passed as just lua numbers
 		local info = vk.Win32SurfaceCreateInfoKHR()
 		info.hwnd = ffi.cast("void*", createInfo.hwnd)
@@ -134,11 +135,11 @@ return function(vk)
 	end
 
 	---@class vk.Instance.Fns
-	---@field vkCreateDevice fun(physicalDevice: vk.ffi.PhysicalDevice, info: vk.ffi.DeviceCreateInfo?, allocator: ffi.cdata*?, device: vk.ffi.Device*): vk.ffi.Result
-	---@field vkEnumeratePhysicalDevices fun(instance: vk.ffi.Instance, count: ffi.cdata*, devices: ffi.cdata*?): vk.ffi.Result
-	---@field vkGetPhysicalDeviceFeatures fun(pd: vk.ffi.PhysicalDevice, features: vk.ffi.PhysicalDeviceFeatures)
-	---@field vkCreateXlibSurfaceKHR fun(instance: vk.ffi.Instance, info: ffi.cdata*, allocator: ffi.cdata*?, surface: ffi.cdata*): vk.ffi.Result
-	---@field vkCreateWin32SurfaceKHR fun(instance: vk.ffi.Instance, info: vk.ffi.Win32SurfaceCreateInfoKHR, allocator: ffi.cdata*?, surface: ffi.cdata*): vk.ffi.Result
+	---@field vkCreateDevice fun(physicalDevice: VkPhysicalDevice, info: VkDeviceCreateInfo?, allocator: ffi.cdata*?, device: ffi.ptr<VkDevice>): VkResult
+	---@field vkEnumeratePhysicalDevices fun(instance: VkInstance, count: ffi.cdata*, devices: ffi.cdata*?): VkResult
+	---@field vkGetPhysicalDeviceFeatures fun(pd: VkPhysicalDevice, features: VkPhysicalDeviceFeatures)
+	---@field vkCreateXlibSurfaceKHR fun(instance: VkInstance, info: ffi.cdata*, allocator: ffi.cdata*?, surface: ffi.cdata*): VkResult
+	---@field vkCreateWin32SurfaceKHR fun(instance: VkInstance, info: VkWin32SurfaceCreateInfoKHR, allocator: ffi.cdata*?, surface: ffi.cdata*): VkResult
 
 	---@format disable-next
 	local v1_0Types = {
@@ -151,24 +152,24 @@ return function(vk)
 
 	-- See the note in device.lua: function-type strings are not interned by
 	-- LuaJIT, so parsing them on every instance creation leaks ctype ids.
-	---@type table<string, ffi.ctype>
+	---@type table<string, ffi.ctype>?
 	local v1_0Ctypes
 
-	---@return table<string, ffi.ctype>
 	local function getV1_0Ctypes()
 		local ctypes = v1_0Ctypes
-		if not ctypes then
+		if ctypes == nil then
 			ctypes = {}
 			for name, funcType in pairs(v1_0Types) do
 				ctypes[name] = ffi.typeof(funcType)
 			end
 			v1_0Ctypes = ctypes
 		end
+		---@cast ctypes table<string, ffi.ctype>
 		return ctypes
 	end
 
-	---@param handle vk.ffi.Instance
-	function VKInstance.new(handle)
+	---@param handle VkInstance
+	function Instance.new(handle)
 		local ctypes = getV1_0Ctypes()
 
 		---@type vk.Instance.Fns
@@ -180,8 +181,10 @@ return function(vk)
 		return setmetatable({
 			handle = handle,
 			v1_0 = v1_0
-		}, VKInstance)
+		}, Instance)
 	end
 
-	return VKInstance
+	return Instance
 end
+
+return build
