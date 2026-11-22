@@ -16,6 +16,10 @@ local function build(vk)
 	---@field queueCount integer
 	---@field queuePriorities number[]
 
+	---@class vk.Win32SurfaceCreateInfoKHR
+	---@field hwnd number|ffi.cdata*
+	---@field hinstance number|ffi.cdata*
+
 	---@class vk.DeviceCreateInfo
 	---@field queueCreateInfos vk.DeviceQueueCreateInfo[]
 	---@field enabledExtensionNames vk.DeviceExtensionName[]
@@ -117,7 +121,7 @@ local function build(vk)
 		return surface[0]
 	end
 
-	---@param createInfo VkWin32SurfaceCreateInfoKHR
+	---@param createInfo vk.Win32SurfaceCreateInfoKHR
 	---@param allocator ffi.cdata*?
 	---@return VkSurfaceKHR
 	function Instance:createWin32SurfaceKHR(createInfo, allocator)
@@ -134,20 +138,47 @@ local function build(vk)
 		return surface[0]
 	end
 
+	---@param createInfo vk.AndroidSurfaceCreateInfoKHR
+	---@param allocator ffi.cdata*?
+	---@return VkSurfaceKHR
+	function Instance:createAndroidSurfaceKHR(createInfo, allocator)
+		local info = vk.AndroidSurfaceCreateInfoKHR()
+		info.window = ffi.cast("void*", createInfo.window)
+
+		local result = self.v1_0.vkCreateAndroidSurfaceKHR(self.handle, info, allocator, surface)
+		if result ~= 0 then
+			error("Failed to create Android surface, error code: " .. tostring(result))
+		end
+
+		return surface[0]
+	end
+
+	---@param surface VkSurfaceKHR
+	---@param allocator ffi.cdata*?
+	function Instance:destroySurfaceKHR(surface, allocator)
+		self.v1_0.vkDestroySurfaceKHR(self.handle, surface, allocator)
+	end
+
 	---@class vk.Instance.Fns
 	---@field vkCreateDevice fun(physicalDevice: VkPhysicalDevice, info: VkDeviceCreateInfo?, allocator: ffi.cdata*?, device: ffi.ptr<VkDevice>): VkResult
 	---@field vkEnumeratePhysicalDevices fun(instance: VkInstance, count: ffi.cdata*, devices: ffi.cdata*?): VkResult
 	---@field vkGetPhysicalDeviceFeatures fun(pd: VkPhysicalDevice, features: VkPhysicalDeviceFeatures)
+	---@field vkGetPhysicalDeviceQueueFamilyProperties fun(pd: VkPhysicalDevice, count: ffi.cdata*, properties: ffi.cdata*?)
 	---@field vkCreateXlibSurfaceKHR fun(instance: VkInstance, info: ffi.cdata*, allocator: ffi.cdata*?, surface: ffi.cdata*): VkResult
 	---@field vkCreateWin32SurfaceKHR fun(instance: VkInstance, info: VkWin32SurfaceCreateInfoKHR, allocator: ffi.cdata*?, surface: ffi.cdata*): VkResult
+	---@field vkCreateAndroidSurfaceKHR fun(instance: VkInstance, info: vk.AndroidSurfaceCreateInfoKHR, allocator: ffi.cdata*?, surface: ffi.cdata*): VkResult
+	---@field vkDestroySurfaceKHR fun(instance: VkInstance, surface: VkSurfaceKHR, allocator: ffi.cdata*?)
 
 	---@format disable-next
 	local v1_0Types = {
 		vkCreateDevice = "VkResult(*)(VkPhysicalDevice, const VkDeviceCreateInfo*, const void*, VkDevice*)",
 		vkEnumeratePhysicalDevices = "VkResult(*)(VkInstance, uint32_t*, VkPhysicalDevice*)",
 		vkGetPhysicalDeviceFeatures = "void(*)(VkPhysicalDevice, VkPhysicalDeviceFeatures*)",
+		vkGetPhysicalDeviceQueueFamilyProperties = "void(*)(VkPhysicalDevice, uint32_t*, VkQueueFamilyProperties*)",
 		vkCreateXlibSurfaceKHR = "VkResult(*)(VkInstance, const VkXlibSurfaceCreateInfoKHR*, const VkAllocationCallbacks*, VkSurfaceKHR*)",
-		vkCreateWin32SurfaceKHR = "VkResult(*)(VkInstance, const VkWin32SurfaceCreateInfoKHR*, const VkAllocationCallbacks*, VkSurfaceKHR*)"
+		vkCreateWin32SurfaceKHR = "VkResult(*)(VkInstance, const VkWin32SurfaceCreateInfoKHR*, const VkAllocationCallbacks*, VkSurfaceKHR*)",
+		vkCreateAndroidSurfaceKHR = "VkResult(*)(VkInstance, const VkAndroidSurfaceCreateInfoKHR*, const VkAllocationCallbacks*, VkSurfaceKHR*)",
+		vkDestroySurfaceKHR = "void(*)(VkInstance, VkSurfaceKHR, const VkAllocationCallbacks*)"
 	}
 
 	-- See the note in device.lua: function-type strings are not interned by

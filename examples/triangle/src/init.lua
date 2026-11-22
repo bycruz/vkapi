@@ -17,6 +17,7 @@ local instance = vk.createInstance({
 	}
 })
 
+---@type VkPhysicalDevice[]
 local devices = instance:enumeratePhysicalDevices()
 local physicalDevice = devices[1] -- Fallback to first
 
@@ -53,19 +54,21 @@ local device = instance:createDevice(physicalDevice, {
 	}
 })
 
+---@type winit.EventLoop
 local eventLoop = winit.EventLoop.new()
+---@type winit.Window
 local window = winit.Window.new(eventLoop, 800, 600)
 eventLoop:register(window)
 
 ---@type VkSurfaceKHR
 local surface
 
-if ffi.os == "Linux" then ---@cast window winit.x11.Window
+if ffi.os == "Linux" then ---@cast window winit-x11.Window
 	surface = instance:createXlibSurfaceKHR({
 		dpy = window.display,
 		window = window.id
 	})
-elseif ffi.os == "Windows" then ---@cast window winit.win32.Window
+elseif ffi.os == "Windows" then ---@cast window winit-win32.Window
 	surface = instance:createWin32SurfaceKHR({
 		hinstance = window.id,
 		hwnd = window.hwnd
@@ -118,7 +121,6 @@ renderPassBeginInfo.pClearValues[0].color.float32[2] = 0.0
 renderPassBeginInfo.pClearValues[0].color.float32[3] = 1.0
 
 ---@param oldSwapchain VkSwapchainKHR?
----@return VkSwapchainKHR
 local function buildSwapchain(oldSwapchain)
 	if oldSwapchain then
 		for _, fb in ipairs(framebuffers) do device:destroyFramebuffer(fb) end
@@ -215,7 +217,9 @@ local projectFolder = targetFolder .. ".." .. pathSep .. ".." .. pathSep
 
 local vertexModule ---@type VkShaderModule
 do
-	local code = io.open(projectFolder .. "shaders" .. pathSep .. "triangle.vert.spv", "rb"):read("*a")
+	local file = assert(io.open(projectFolder .. "shaders" .. pathSep .. "triangle.vert.spv", "rb"))
+	local code = file:read("*a")
+	file:close()
 	vertexModule = device:createShaderModule({
 		codeSize = #code,
 		pCode = ffi.cast("const uint32_t*", code)
@@ -224,7 +228,9 @@ end
 
 local fragmentModule ---@type VkShaderModule
 do
-	local code = io.open(projectFolder .. "shaders" .. pathSep .. "triangle.frag.spv", "rb"):read("*a")
+	local file = assert(io.open(projectFolder .. "shaders" .. pathSep .. "triangle.frag.spv", "rb"))
+	local code = file:read("*a")
+	file:close()
 	fragmentModule = device:createShaderModule({
 		codeSize = #code,
 		pCode = ffi.cast("const uint32_t*", code)
@@ -445,15 +451,16 @@ local function draw()
 	local frameOffset = currentFrame - 1
 	currentFrame = currentFrame % fencesLen + 1
 
-	device:waitForFences(1, fences + frameOffset, true, math.huge)
+	device:waitForFences(1, ffi.cast("VkFence*", fences) + frameOffset, true, math.huge)
 
 	local acquireResult, imageIndex = device:acquireNextImageKHR(swapchain, -1, imgSemaphore, nil)
+	---@cast imageIndex number
 	if acquireResult == vk.Result.ERROR_OUT_OF_DATE_KHR then
 		recreateSwapchain()
 		return
 	end
 
-	device:resetFences(1, fences + frameOffset)
+	device:resetFences(1, ffi.cast("VkFence*", fences) + frameOffset)
 	device:resetCommandBuffer(commandBuffer)
 
 	commandBuffersToSubmit[0] = commandBuffer
@@ -462,7 +469,7 @@ local function draw()
 	waitSemaphoreForSubmit[0] = imageAcquireSemaphoreForImage[imageIndex + 1]
 	queueSubmits[0].waitSemaphoreCount = 1
 	queueSubmits[0].pWaitSemaphores = waitSemaphoreForSubmit
-	queueSubmits[0].pSignalSemaphores = signalSemaphores + imageIndex
+	queueSubmits[0].pSignalSemaphores = ffi.cast("VkSemaphore*", signalSemaphores) + imageIndex
 
 	renderPassBeginInfo.framebuffer = framebuffers[imageIndex + 1]
 	imageIndices[0] = imageIndex

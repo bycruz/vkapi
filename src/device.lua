@@ -922,7 +922,7 @@ local function build(vk)
 	end
 
 	---@param count number
-	---@param fences VkFence[]
+	---@param fences ffi.ptr<VkFence>
 	---@param waitAll boolean
 	---@param timeout number
 	function Device:waitForFences(count, fences, waitAll, timeout)
@@ -933,7 +933,7 @@ local function build(vk)
 	end
 
 	---@param count number
-	---@param fences VkFence[]
+	---@param fences ffi.ptr<VkFence>
 	function Device:resetFences(count, fences)
 		local result = self.v1_0.vkResetFences(self.handle, count, fences)
 		if result ~= 0 then

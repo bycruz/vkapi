@@ -24,6 +24,7 @@ local instance = vk.createInstance({
 	},
 })
 
+---@type VkPhysicalDevice[]
 local devices = instance:enumeratePhysicalDevices()
 local physicalDevice = devices[1]
 for _, pd in ipairs(devices) do
@@ -49,17 +50,19 @@ local device = instance:createDevice(physicalDevice, {
 	},
 })
 
+---@type winit.EventLoop
 local eventLoop = winit.EventLoop.new()
+---@type winit.Window
 local window = winit.Window.new(eventLoop, W, H)
 eventLoop:register(window)
 window:setTitle("Voxel")
 
 local surface
 if ffi.os == "Linux" then
-	---@cast window winit.x11.Window
+	---@cast window winit-x11.Window
 	surface = instance:createXlibSurfaceKHR({ dpy = window.display, window = window.id })
 elseif ffi.os == "Windows" then
-	---@cast window winit.win32.Window
+	---@cast window winit-win32.Window
 	surface = instance:createWin32SurfaceKHR({ hinstance = window.id, hwnd = window.hwnd })
 else
 	error("Unsupported platform: " .. ffi.os)
@@ -69,6 +72,8 @@ local queue = device:getDeviceQueue(queueFamilyIdx, 0)
 
 -- ─── Helper: allocate device-local or host-visible memory ────────────────────
 
+---@param requiredBits number
+---@param propertyFlags number
 local function findMemoryType(requiredBits, propertyFlags)
 	local props = vk.getPhysicalDeviceMemoryProperties(physicalDevice)
 	for i = 0, props.memoryTypeCount - 1 do
@@ -245,7 +250,6 @@ swapchainInfo.presentMode = vk.PresentModeKHR.IMMEDIATE
 swapchainInfo.clipped = 1
 
 ---@param oldSwapchain VkSwapchainKHR?
----@return VkSwapchainKHR
 local function buildSwapchain(oldSwapchain)
 	if oldSwapchain then
 		for _, fb in ipairs(framebuffers) do device:destroyFramebuffer(fb) end
@@ -755,15 +759,16 @@ local function draw()
 	local frameOffset = currentFrame - 1
 	currentFrame = currentFrame % fencesLen + 1
 
-	device:waitForFences(1, fences + frameOffset, true, math.huge)
+	device:waitForFences(1, ffi.cast("VkFence*", fences) + frameOffset, true, math.huge)
 
 	local acquireResult, imageIndex = device:acquireNextImageKHR(swapchain, -1, imgSemaphore, nil)
+	---@cast imageIndex number
 	if acquireResult == vk.Result.ERROR_OUT_OF_DATE_KHR then
 		recreateSwapchain()
 		return
 	end
 
-	device:resetFences(1, fences + frameOffset)
+	device:resetFences(1, ffi.cast("VkFence*", fences) + frameOffset)
 	device:resetCommandBuffer(cb)
 
 	commandBuffersToSubmit[0] = cb
@@ -771,7 +776,7 @@ local function draw()
 
 	waitSemaphoreForSubmit[0] = imageAcquireSemaphoreForImage[imageIndex + 1]
 	queueSubmits[0].pWaitSemaphores = waitSemaphoreForSubmit
-	queueSubmits[0].pSignalSemaphores = signalSemaphores + imageIndex
+	queueSubmits[0].pSignalSemaphores = ffi.cast("VkSemaphore*", signalSemaphores) + imageIndex
 
 	rpBeginInfo.framebuffer = framebuffers[imageIndex + 1]
 	imageIndices[0] = imageIndex

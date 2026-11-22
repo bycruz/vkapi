@@ -1230,6 +1230,15 @@ typedef struct VkWin32SurfaceCreateInfoKHR {
   void *hwnd;
 } VkWin32SurfaceCreateInfoKHR;
 
+typedef uint32_t VkAndroidSurfaceCreateFlagsKHR;
+
+typedef struct VkAndroidSurfaceCreateInfoKHR {
+  VkStructureType sType;
+  const void *pNext;
+  VkAndroidSurfaceCreateFlagsKHR flags;
+  void *window;
+} VkAndroidSurfaceCreateInfoKHR;
+
 VkResult vkCreateXlibSurfaceKHR(VkInstance instance,
                                 const VkXlibSurfaceCreateInfoKHR *pCreateInfo,
                                 const VkAllocationCallbacks *pAllocator,
@@ -1239,6 +1248,14 @@ VkResult vkCreateWin32SurfaceKHR(VkInstance instance,
                                  const VkWin32SurfaceCreateInfoKHR *pCreateInfo,
                                  const VkAllocationCallbacks *pAllocator,
                                  VkSurfaceKHR *pSurface);
+
+VkResult vkCreateAndroidSurfaceKHR(VkInstance instance,
+                                   const VkAndroidSurfaceCreateInfoKHR *pCreateInfo,
+                                   const VkAllocationCallbacks *pAllocator,
+                                   VkSurfaceKHR *pSurface);
+
+void vkDestroySurfaceKHR(VkInstance instance, VkSurfaceKHR surface,
+                         const VkAllocationCallbacks *pAllocator);
 
 VkResult vkCreateSampler(VkDevice device,
                          const VkSamplerCreateInfo *pCreateInfo,
@@ -1363,6 +1380,7 @@ do
 	defStruct("SwapchainCreateInfoKHR", "SWAPCHAIN_CREATE_INFO_KHR")
 	defStruct("XlibSurfaceCreateInfoKHR", "XLIB_SURFACE_CREATE_INFO_KHR")
 	defStruct("Win32SurfaceCreateInfoKHR", "WIN32_SURFACE_CREATE_INFO_KHR")
+	defStruct("AndroidSurfaceCreateInfoKHR", "ANDROID_SURFACE_CREATE_INFO_KHR")
 	defStruct("PresentInfoKHR", "PRESENT_INFO_KHR")
 	defStruct("PresentIdKHR", "PRESENT_ID_KHR")
 	defStruct("PhysicalDevicePresentIdFeaturesKHR", "PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR")
@@ -1417,14 +1435,29 @@ end
 
 -- Constants
 do
-	vk.NULL = 0
+	vk.NULL = ffi.cast("void*", 0)
 	vk.SUBPASS_EXTERNAL = 0xFFFFFFFF
 end
 
 local Instance = require("vkapi.instance")(vk)
 
 do
-	local C = jit.os == "Windows" and ffi.load("vulkan-1.dll") or ffi.load("vulkan.so.1")
+	local C
+	if jit.os == "Windows" then
+		C = ffi.load("vulkan-1.dll")
+	else
+		local loaded, loadedLibrary = pcall(ffi.load, "vulkan.so.1")
+		if not loaded then
+			loaded, loadedLibrary = pcall(ffi.load, "vulkan.so")
+		end
+		if not loaded then
+			loaded, loadedLibrary = pcall(ffi.load, "libvulkan.so")
+		end
+		if not loaded then
+			error("vkapi: could not load the Vulkan loader")
+		end
+		C = loadedLibrary
+	end
 
 	---@class vk.ApplicationInfo
 	---@field name string
@@ -1525,8 +1558,7 @@ do
 	---@return VkQueueFamilyProperties[]
 	function vk.getPhysicalDeviceQueueFamilyProperties(physicalDevice)
 		local count = ffi.new("uint32_t[1]")
-		C.vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, count,
-			ffi.new("VkQueueFamilyProperties[1]"))
+		C.vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, count, nil)
 
 		local properties = ffi.new("VkQueueFamilyProperties[?]", count[0])
 		C.vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, count, properties)
@@ -1556,8 +1588,7 @@ do
 	---@param surface VkSurfaceKHR
 	---@return VkSurfaceFormatKHR[]
 	function vk.getPhysicalDeviceSurfaceFormatsKHR(physicalDevice, surface)
-		local result = C.vkGetPhysicalDeviceSurfaceFormatsKHR(physicalDevice, surface, count,
-			ffi.new("VkSurfaceFormatKHR[1]"))
+		local result = C.vkGetPhysicalDeviceSurfaceFormatsKHR(physicalDevice, surface, count, nil)
 		if result ~= 0 then
 			error("Failed to get surface format count, error code: " .. tostring(result))
 		end
@@ -1579,8 +1610,7 @@ do
 	---@param surface VkSurfaceKHR
 	---@return vk.PresentModeKHR[]
 	function vk.getPhysicalDeviceSurfacePresentModesKHR(physicalDevice, surface)
-		local result = C.vkGetPhysicalDeviceSurfacePresentModesKHR(physicalDevice, surface, count,
-			ffi.new("VkPresentModeKHR[1]"))
+		local result = C.vkGetPhysicalDeviceSurfacePresentModesKHR(physicalDevice, surface, count, nil)
 		if result ~= 0 then
 			error("Failed to get present mode count, error code: " .. tostring(result))
 		end
@@ -1604,6 +1634,12 @@ do
 	---@type fun(device: VkDevice, name: string): ffi.cdata*
 	vk.getDeviceProcAddr = C.vkGetDeviceProcAddr
 end
+
+---@class vk.AndroidSurfaceCreateInfoKHR
+---@field sType VkStructureType
+---@field pNext ffi.cdata*?
+---@field flags number
+---@field window ffi.cdata*?
 
 ---@class VkApi: vk.RawEnums
 ---@field ApplicationInfo fun(init: VkApplicationInfo?): VkApplicationInfo
@@ -1658,6 +1694,7 @@ end
 ---@field SwapchainCreateInfoKHR fun(init: VkSwapchainCreateInfoKHR?): VkSwapchainCreateInfoKHR
 ---@field XlibSurfaceCreateInfoKHR fun(init: VkXlibSurfaceCreateInfoKHR?): VkXlibSurfaceCreateInfoKHR
 ---@field Win32SurfaceCreateInfoKHR fun(init: VkWin32SurfaceCreateInfoKHR?): VkWin32SurfaceCreateInfoKHR
+---@field AndroidSurfaceCreateInfoKHR fun(init: vk.AndroidSurfaceCreateInfoKHR?): vk.AndroidSurfaceCreateInfoKHR
 ---@field PresentInfoKHR fun(init: VkPresentInfoKHR?): VkPresentInfoKHR
 ---@field PresentIdKHR fun(init: VkPresentIdKHR?): VkPresentIdKHR
 ---@field PhysicalDeviceFeatures2 fun(init: VkPhysicalDeviceFeatures2?): VkPhysicalDeviceFeatures2

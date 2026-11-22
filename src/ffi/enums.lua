@@ -17,6 +17,7 @@ vk.ApiVersion = {
 --- | "VK_KHR_win32_surface"
 --- | "VK_KHR_xcb_surface"
 --- | "VK_KHR_xlib_surface"
+--- | "VK_KHR_android_surface"
 
 ---@alias vk.DeviceExtensionName
 --- | "VK_KHR_swapchain"
@@ -448,6 +449,7 @@ vk.StructureType = {
 	XLIB_SURFACE_CREATE_INFO_KHR = 1000004000,
 
 	-- VK_KHR_win32_surface
+	ANDROID_SURFACE_CREATE_INFO_KHR = 1000008000,
 	WIN32_SURFACE_CREATE_INFO_KHR = 1000009000,
 }
 
