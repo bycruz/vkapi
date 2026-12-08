@@ -1346,13 +1346,20 @@ local function build(vk)
 	---@type table<string, ffi.ctype>?
 	local v1_0Ctypes
 
+	-- Not recordable, tell luajit to not bother.
+	local function buildV1_0Ctypes()
+		local ctypes = {}
+		for name, funcType in pairs(v1_0Types) do
+			ctypes[name] = ffi.typeof(funcType)
+		end
+		return ctypes
+	end
+	jit.off(buildV1_0Ctypes)
+
 	local function getV1_0Ctypes()
 		local ctypes = v1_0Ctypes
 		if ctypes == nil then
-			ctypes = {}
-			for name, funcType in pairs(v1_0Types) do
-				ctypes[name] = ffi.typeof(funcType)
-			end
+			ctypes = buildV1_0Ctypes()
 			v1_0Ctypes = ctypes
 		end
 		---@cast ctypes table<string, ffi.ctype>

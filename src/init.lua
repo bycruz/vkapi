@@ -1,4 +1,5 @@
 local ffi = require("ffi")
+local jit = require("jit")
 
 ffi.cdef[[
 typedef unsigned long long uint64_t;
@@ -1306,9 +1307,15 @@ do
 		local structType = vk.StructureType[structureTypeName]
 			or error("Failed to find structure type for " .. structureTypeName)
 
+		-- Not recordable, tell luajit to not bother.
+		local function fromTable(init)
+			return cons(init)
+		end
+		jit.off(fromTable)
+
 		vk[ffiName] = function(init)
 			-- Need to explicitly omit the argument since the constructor treats nil as a null pointer
-			local info = init == nil and cons() or cons(init)
+			local info = init == nil and cons() or fromTable(init)
 			info.sType = structType
 			return info
 		end
