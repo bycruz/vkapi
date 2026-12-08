@@ -1,4 +1,5 @@
 local ffi = require("ffi")
+local jit = require("jit")
 
 ---@param vk VkApi
 local function build(vk)
@@ -181,70 +182,64 @@ local function build(vk)
 					attrArray[j - 1].offset = a.offset
 				end
 
-				vertexInputState = vk.PipelineVertexInputStateCreateInfo({
-					vertexBindingDescriptionCount = #bindings,
-					pVertexBindingDescriptions = bindingArray,
-					vertexAttributeDescriptionCount = #attributes,
-					pVertexAttributeDescriptions = attrArray
-				})
+				vertexInputState = vk.PipelineVertexInputStateCreateInfo()
+				vertexInputState.vertexBindingDescriptionCount = #bindings
+				vertexInputState.pVertexBindingDescriptions = bindingArray
+				vertexInputState.vertexAttributeDescriptionCount = #attributes
+				vertexInputState.pVertexAttributeDescriptions = attrArray
 			end
 
 			---@type VkPipelineInputAssemblyStateCreateInfo?
 			local inputAssemblyState = nil
 			if info.inputAssemblyState then
-				inputAssemblyState = vk.PipelineInputAssemblyStateCreateInfo({
-					topology = info.inputAssemblyState.topology,
-					primitiveRestartEnable = info.inputAssemblyState.primitiveRestartEnable and 1 or 0
-				})
+				inputAssemblyState = vk.PipelineInputAssemblyStateCreateInfo()
+				inputAssemblyState.topology = info.inputAssemblyState.topology
+				inputAssemblyState.primitiveRestartEnable = info.inputAssemblyState.primitiveRestartEnable and 1 or 0
 			end
 
 			---@type VkPipelineViewportStateCreateInfo?
 			local viewportState = nil
 			if info.viewportState then
-				viewportState = vk.PipelineViewportStateCreateInfo({
-					viewportCount = info.viewportState.viewportCount or 1,
-					scissorCount = info.viewportState.scissorCount or 1
-				})
+				viewportState = vk.PipelineViewportStateCreateInfo()
+				viewportState.viewportCount = info.viewportState.viewportCount or 1
+				viewportState.scissorCount = info.viewportState.scissorCount or 1
 			end
 
 			---@type VkPipelineRasterizationStateCreateInfo?
 			local rasterizationState = nil
 			if info.rasterizationState then
 				local rs = info.rasterizationState ---@cast rs -nil
-				rasterizationState = vk.PipelineRasterizationStateCreateInfo({
-					depthClampEnable = rs.depthClampEnable and 1 or 0,
-					rasterizerDiscardEnable = rs.rasterizerDiscardEnable and 1 or 0,
-					polygonMode = rs.polygonMode,
-					cullMode = rs.cullMode,
-					frontFace = rs.frontFace,
-					depthBiasEnable = rs.depthBiasEnable and 1 or 0,
-					depthBiasConstantFactor = rs.depthBiasConstantFactor or 0,
-					depthBiasClamp = rs.depthBiasClamp or 0,
-					depthBiasSlopeFactor = rs.depthBiasSlopeFactor or 0,
-					lineWidth = rs.lineWidth
-				})
+				rasterizationState = vk.PipelineRasterizationStateCreateInfo()
+				rasterizationState.depthClampEnable = rs.depthClampEnable and 1 or 0
+				rasterizationState.rasterizerDiscardEnable = rs.rasterizerDiscardEnable and 1 or 0
+				rasterizationState.polygonMode = rs.polygonMode
+				rasterizationState.cullMode = rs.cullMode
+				rasterizationState.frontFace = rs.frontFace
+				rasterizationState.depthBiasEnable = rs.depthBiasEnable and 1 or 0
+				rasterizationState.depthBiasConstantFactor = rs.depthBiasConstantFactor or 0
+				rasterizationState.depthBiasClamp = rs.depthBiasClamp or 0
+				rasterizationState.depthBiasSlopeFactor = rs.depthBiasSlopeFactor or 0
+				rasterizationState.lineWidth = rs.lineWidth
 			end
 
 			---@type VkPipelineMultisampleStateCreateInfo?
 			local multisampleState = nil
 			if info.multisampleState then
-				multisampleState = vk.PipelineMultisampleStateCreateInfo({
-					rasterizationSamples = info.multisampleState.rasterizationSamples,
-					sampleShadingEnable = info.multisampleState.sampleShadingEnable and 1 or 0,
-					minSampleShading = info.multisampleState.minSampleShading or 0
-				})
+				multisampleState = vk.PipelineMultisampleStateCreateInfo()
+				multisampleState.rasterizationSamples = info.multisampleState.rasterizationSamples
+				multisampleState.sampleShadingEnable = info.multisampleState.sampleShadingEnable and 1 or 0
+				multisampleState.minSampleShading = info.multisampleState.minSampleShading or 0
 			end
 
 			---@type VkPipelineDepthStencilStateCreateInfo?
 			local depthStencilState = nil
 			if info.depthStencilState then
 				local ds = info.depthStencilState ---@cast ds -nil
-				depthStencilState = vk.PipelineDepthStencilStateCreateInfo({
-					depthBoundsTestEnable = ds.depthBoundsTestEnable and 1 or 0,
-					depthTestEnable = ds.depthTestEnable and 1 or 0,
-					depthWriteEnable = ds.depthWriteEnable and 1 or 0,
-					depthCompareOp = ds.depthCompareOp or 0
-				})
+				depthStencilState = vk.PipelineDepthStencilStateCreateInfo()
+				depthStencilState.depthBoundsTestEnable = ds.depthBoundsTestEnable and 1 or 0
+				depthStencilState.depthTestEnable = ds.depthTestEnable and 1 or 0
+				depthStencilState.depthWriteEnable = ds.depthWriteEnable and 1 or 0
+				depthStencilState.depthCompareOp = ds.depthCompareOp or 0
 			end
 
 			---@type VkPipelineColorBlendStateCreateInfo?
@@ -264,12 +259,11 @@ local function build(vk)
 					attachmentArray[j - 1].colorWriteMask = att.colorWriteMask or 0xF
 				end
 
-				colorBlendState = vk.PipelineColorBlendStateCreateInfo({
-					logicOpEnable = cb.logicOpEnable and 1 or 0,
-					logicOp = cb.logicOp or 0,
-					attachmentCount = #attachments,
-					pAttachments = attachmentArray
-				})
+				colorBlendState = vk.PipelineColorBlendStateCreateInfo()
+				colorBlendState.logicOpEnable = cb.logicOpEnable and 1 or 0
+				colorBlendState.logicOp = cb.logicOp or 0
+				colorBlendState.attachmentCount = #attachments
+				colorBlendState.pAttachments = attachmentArray
 			end
 
 			---@type VkPipelineDynamicStateCreateInfo?
@@ -277,10 +271,9 @@ local function build(vk)
 			if info.dynamicState then
 				local ds = info.dynamicState.dynamicStates
 				local stateArray = ffi.new("int32_t[?]", #ds, ds)
-				dynamicState = vk.PipelineDynamicStateCreateInfo({
-					dynamicStateCount = #ds,
-					pDynamicStates = stateArray
-				})
+				dynamicState = vk.PipelineDynamicStateCreateInfo()
+				dynamicState.dynamicStateCount = #ds
+				dynamicState.pDynamicStates = stateArray
 			end
 
 			infoArray[i - 1].stageCount = stageCount
