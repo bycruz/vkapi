@@ -1479,6 +1479,14 @@ do
 		-- app links MoltenVK statically and lde's symbol registry answers this
 		-- name with the functions linked into the executable.
 		C = ffi.load("vulkan")
+
+		-- MoltenVK binds textures through Metal argument buffers, and the simulator's
+		-- Metal aborts the app when it is given one. MoltenVK reads its settings when
+		-- the first instance is made; one already in the environment is kept.
+		if os.getenv("SIMULATOR_UDID") ~= nil then
+			pcall(ffi.cdef, "int vkapi_setenv(const char *name, const char *value, int overwrite) __asm__(\"setenv\");")
+			ffi.C.vkapi_setenv("MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS", "0", 0)
+		end
 	elseif jit.os == "Windows" then
 		C = ffi.load("vulkan-1.dll")
 	else
