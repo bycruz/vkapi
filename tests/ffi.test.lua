@@ -27,6 +27,25 @@ test.it("device wrappers must not leak ctype ids", function()
 	end
 end)
 
+test.it("metal surface and portability instance flag are bound", function()
+	local ffi = require("ffi")
+	local vk = require("vkapi")
+	local info = vk.MetalSurfaceCreateInfoEXT({
+		sType = vk.StructureType.METAL_SURFACE_CREATE_INFO_EXT,
+		flags = 0,
+		pLayer = ffi.cast("void*", 0x1234),
+	})
+	test.equal(info.sType, vk.StructureType.METAL_SURFACE_CREATE_INFO_EXT)
+	test.equal(info.pLayer, ffi.cast("void*", 0x1234))
+
+	local createInfo = vk.InstanceCreateInfo({
+		sType = vk.StructureType.INSTANCE_CREATE_INFO,
+		flags = vk.InstanceCreateFlagBits.ENUMERATE_PORTABILITY_BIT_KHR,
+	})
+	test.equal(createInfo.flags, 1)
+	test.equal(createInfo.sType, vk.StructureType.INSTANCE_CREATE_INFO)
+end)
+
 test.it("instance wrappers must not leak ctype ids", function()
 	local ctx = headless.createContext()
 	local VKInstance = require("vkapi.instance")(vk)

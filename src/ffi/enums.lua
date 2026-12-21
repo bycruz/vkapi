@@ -18,12 +18,15 @@ vk.ApiVersion = {
 --- | "VK_KHR_xcb_surface"
 --- | "VK_KHR_xlib_surface"
 --- | "VK_KHR_android_surface"
+--- | "VK_EXT_metal_surface"
+--- | "VK_KHR_portability_enumeration"
 
 ---@alias vk.DeviceExtensionName
 --- | "VK_KHR_swapchain"
 --- | "VK_KHR_maintenance1"
 --- | "VK_KHR_present_id"
 --- | "VK_KHR_present_wait"
+--- | "VK_KHR_portability_subset"
 
 ---@enum vk.PhysicalDeviceType
 vk.PhysicalDeviceType = {
@@ -451,6 +454,16 @@ vk.StructureType = {
 	-- VK_KHR_win32_surface
 	ANDROID_SURFACE_CREATE_INFO_KHR = 1000008000,
 	WIN32_SURFACE_CREATE_INFO_KHR = 1000009000,
+
+	-- VK_EXT_metal_surface
+	METAL_SURFACE_CREATE_INFO_EXT = 1000217000,
+}
+
+---@enum vk.InstanceCreateFlagBits
+vk.InstanceCreateFlagBits = {
+	-- VK_KHR_portability_enumeration: Vulkan on Metal (MoltenVK) is a portability
+	-- implementation, and the loader only lists it when the app asks for this.
+	ENUMERATE_PORTABILITY_BIT_KHR = 0x00000001,
 }
 
 ---@enum vk.CompositeAlphaFlagBitsKHR

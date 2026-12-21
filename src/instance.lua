@@ -153,6 +153,21 @@ local function build(vk)
 		return surface[0]
 	end
 
+	---@param createInfo vk.MetalSurfaceCreateInfoEXT
+	---@param allocator ffi.ptr<unknown>?
+	---@return VkSurfaceKHR
+	function Instance:createMetalSurfaceEXT(createInfo, allocator)
+		local info = vk.MetalSurfaceCreateInfoEXT()
+		info.pLayer = ffi.cast("void*", createInfo.pLayer)
+
+		local result = self.v1_0.vkCreateMetalSurfaceEXT(self.handle, info, allocator, surface)
+		if result ~= 0 then
+			error("Failed to create Metal surface, error code: " .. tostring(result))
+		end
+
+		return assert(surface[0])
+	end
+
 	---@param surface VkSurfaceKHR
 	---@param allocator ffi.cdata*?
 	function Instance:destroySurfaceKHR(surface, allocator)
@@ -178,6 +193,7 @@ local function build(vk)
 		vkCreateXlibSurfaceKHR = "VkResult(*)(VkInstance, const VkXlibSurfaceCreateInfoKHR*, const VkAllocationCallbacks*, VkSurfaceKHR*)",
 		vkCreateWin32SurfaceKHR = "VkResult(*)(VkInstance, const VkWin32SurfaceCreateInfoKHR*, const VkAllocationCallbacks*, VkSurfaceKHR*)",
 		vkCreateAndroidSurfaceKHR = "VkResult(*)(VkInstance, const VkAndroidSurfaceCreateInfoKHR*, const VkAllocationCallbacks*, VkSurfaceKHR*)",
+		vkCreateMetalSurfaceEXT = "VkResult(*)(VkInstance, const VkMetalSurfaceCreateInfoEXT*, const VkAllocationCallbacks*, VkSurfaceKHR*)",
 		vkDestroySurfaceKHR = "void(*)(VkInstance, VkSurfaceKHR, const VkAllocationCallbacks*)"
 	}
 

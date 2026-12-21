@@ -149,6 +149,15 @@ VkResult vkEnumeratePhysicalDevices(VkInstance instance,
                                     VkPhysicalDevice *pPhysicalDevices);
 
 typedef struct {
+  char extensionName[256];
+  uint32_t specVersion;
+} VkExtensionProperties;
+
+VkResult vkEnumerateDeviceExtensionProperties(
+    VkPhysicalDevice physicalDevice, const char *pLayerName,
+    uint32_t *pPropertyCount, VkExtensionProperties *pProperties);
+
+typedef struct {
   VkBool32 robustBufferAccess;
   VkBool32 fullDrawIndexUint32;
   VkBool32 imageCubeArray;
@@ -1240,6 +1249,15 @@ typedef struct VkAndroidSurfaceCreateInfoKHR {
   void *window;
 } VkAndroidSurfaceCreateInfoKHR;
 
+typedef uint32_t VkMetalSurfaceCreateFlagsEXT;
+
+typedef struct VkMetalSurfaceCreateInfoEXT {
+  VkStructureType sType;
+  const void *pNext;
+  VkMetalSurfaceCreateFlagsEXT flags;
+  const void *pLayer;
+} VkMetalSurfaceCreateInfoEXT;
+
 VkResult vkCreateXlibSurfaceKHR(VkInstance instance,
                                 const VkXlibSurfaceCreateInfoKHR *pCreateInfo,
                                 const VkAllocationCallbacks *pAllocator,
@@ -1254,6 +1272,11 @@ VkResult vkCreateAndroidSurfaceKHR(VkInstance instance,
                                    const VkAndroidSurfaceCreateInfoKHR *pCreateInfo,
                                    const VkAllocationCallbacks *pAllocator,
                                    VkSurfaceKHR *pSurface);
+
+VkResult vkCreateMetalSurfaceEXT(VkInstance instance,
+                                 const VkMetalSurfaceCreateInfoEXT *pCreateInfo,
+                                 const VkAllocationCallbacks *pAllocator,
+                                 VkSurfaceKHR *pSurface);
 
 void vkDestroySurfaceKHR(VkInstance instance, VkSurfaceKHR surface,
                          const VkAllocationCallbacks *pAllocator);
@@ -1388,6 +1411,7 @@ do
 	defStruct("XlibSurfaceCreateInfoKHR", "XLIB_SURFACE_CREATE_INFO_KHR")
 	defStruct("Win32SurfaceCreateInfoKHR", "WIN32_SURFACE_CREATE_INFO_KHR")
 	defStruct("AndroidSurfaceCreateInfoKHR", "ANDROID_SURFACE_CREATE_INFO_KHR")
+	defStruct("MetalSurfaceCreateInfoEXT", "METAL_SURFACE_CREATE_INFO_EXT")
 	defStruct("PresentInfoKHR", "PRESENT_INFO_KHR")
 	defStruct("PresentIdKHR", "PRESENT_ID_KHR")
 	defStruct("PhysicalDevicePresentIdFeaturesKHR", "PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR")
@@ -1450,7 +1474,12 @@ local Instance = require("vkapi.instance")(vk)
 
 do
 	local C
-	if jit.os == "Windows" then
+	if jit.ios then
+		-- iOS has no Vulkan loader and no way to load code at run time: the
+		-- app links MoltenVK statically and lde's symbol registry answers this
+		-- name with the functions linked into the executable.
+		C = ffi.load("vulkan")
+	elseif jit.os == "Windows" then
 		C = ffi.load("vulkan-1.dll")
 	else
 		local loaded, loadedLibrary = pcall(ffi.load, "vulkan.so.1")
@@ -1474,6 +1503,7 @@ do
 	---@field apiVersion vk.ApiVersion
 
 	---@class vk.InstanceCreateInfo
+	---@field flags vk.InstanceCreateFlagBits|integer|nil
 	---@field applicationInfo vk.ApplicationInfo
 	---@field enabledLayerNames string[]
 	---@field enabledExtensionNames vk.InstanceExtensionName[]
@@ -1504,7 +1534,7 @@ do
 		appInfo.apiVersion = assert(info.applicationInfo.apiVersion, "API version must be specified in applicationInfo")
 
 		local createInfo = vk.InstanceCreateInfo()
-		createInfo.flags = 0
+		createInfo.flags = info.flags or 0
 		createInfo.pApplicationInfo = appInfo
 		createInfo.enabledLayerCount = layerCount
 		createInfo.ppEnabledLayerNames = layerNames
@@ -1559,6 +1589,32 @@ do
 		local features = vk.PhysicalDeviceFeatures2({ pNext = next })
 		C.vkGetPhysicalDeviceFeatures2(physicalDevice, features)
 		return features --[[@as VkPhysicalDeviceFeatures2]]
+	end
+
+	--- Names of the device extensions a physical device supports. The portability
+	--- subset extension is required of portability implementations when the
+	--- device lists it (MoltenVK on Apple platforms), so device creation has to
+	--- ask what is there before enabling it.
+	---@param physicalDevice VkPhysicalDevice
+	---@return string[]
+	function vk.enumerateDeviceExtensionProperties(physicalDevice)
+		local count = ffi.new("uint32_t[1]")
+		local result = C.vkEnumerateDeviceExtensionProperties(physicalDevice, nil, count, nil)
+		if result ~= 0 then
+			error("Failed to enumerate device extensions, error code: " .. tostring(result))
+		end
+
+		local properties = ffi.new("VkExtensionProperties[?]", count[0])
+		result = C.vkEnumerateDeviceExtensionProperties(physicalDevice, nil, count, properties)
+		if result ~= 0 then
+			error("Failed to enumerate device extensions, error code: " .. tostring(result))
+		end
+
+		local names = {}
+		for i = 0, count[0] - 1 do
+			names[i + 1] = ffi.string(properties[i].extensionName)
+		end
+		return names
 	end
 
 	---@param physicalDevice VkPhysicalDevice
@@ -1778,4 +1834,10 @@ end
 ---@field getPhysicalDeviceSurfaceCapabilitiesKHR fun(physicalDevice: VkPhysicalDevice, surface: VkSurfaceKHR): VkSurfaceCapabilitiesKHR
 ---@field getPhysicalDeviceSurfaceFormatsKHR fun(physicalDevice: VkPhysicalDevice, surface: VkSurfaceKHR): VkSurfaceFormatKHR[]
 ---@field getPhysicalDeviceSurfacePresentModesKHR fun(physicalDevice: VkPhysicalDevice, surface: VkSurfaceKHR): vk.PresentModeKHR[]
+---@class vk.MetalSurfaceCreateInfoEXT
+---@field sType VkStructureType
+---@field pNext ffi.ptr<unknown>?
+---@field flags number
+---@field pLayer ffi.ptr<unknown>?
+
 return vk
