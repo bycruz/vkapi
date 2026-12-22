@@ -1489,6 +1489,24 @@ do
 		end
 	elseif jit.os == "Windows" then
 		C = ffi.load("vulkan-1.dll")
+	elseif jit.os == "OSX" then
+		-- macOS has no Vulkan of its own: it comes from MoltenVK, by itself or behind the loader. A copy an
+		-- app carries next to itself is first, then where the loader is looked for by name, and then the
+		-- folders Homebrew and the Vulkan SDK install into, which a program is not shown by itself.
+		for _, name in ipairs({
+			"@executable_path/libMoltenVK.dylib", "@executable_path/../Frameworks/libMoltenVK.dylib",
+			"libvulkan.1.dylib", "/opt/homebrew/lib/libvulkan.1.dylib", "/usr/local/lib/libvulkan.1.dylib",
+			"/opt/homebrew/lib/libMoltenVK.dylib", "/usr/local/lib/libMoltenVK.dylib",
+		}) do
+			local loaded, library = pcall(ffi.load, name)
+			if loaded then
+				C = library
+				break
+			end
+		end
+		if C == nil then
+			error("vkapi: could not load Vulkan. On macOS it comes from MoltenVK: brew install molten-vk vulkan-loader")
+		end
 	else
 		local loaded, loadedLibrary = pcall(ffi.load, "vulkan.so.1")
 		if not loaded then
