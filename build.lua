@@ -1,4 +1,4 @@
--- Links MoltenVK, the Vulkan implementation for Apple platforms, into iOS apps.
+-- Links MoltenVK, the Vulkan implementation for Apple platforms, into iOS and macOS apps.
 --
 -- iOS has no Vulkan loader and forbids loading code at run time, so vkapi's
 -- `ffi.load("vulkan")` has to be answered by code linked into the app. lde's
@@ -16,12 +16,15 @@
 -- has the device slice alone); `ld` picks the architecture out of the simulator
 -- slice's universal archive for the target being linked.
 --
+-- macOS may load code at run time but has no Vulkan of its own either, and a program somebody
+-- downloaded is not one that can ask them to install it. It is linked the same way there: into the
+-- executable by `lde compile`, and loaded from beside this package by `lde run`.
+--
 -- On every other target there is nothing to build here: the Vulkan loader is
 -- provided by the system or installed alongside the app.
 local build = require("lde-build")
 
 local MOLTENVK_VERSION = "1.4.2"
-local MOLTENVK_ARCHIVE = "MoltenVK-all.tar"
 
 -- A directory lde keeps across rebuilds and never bundles, as in treble and image.
 local CACHE_DIR = build.cacheDir or "../.vkapi-native"
@@ -29,18 +32,22 @@ local CACHE_DIR = build.cacheDir or "../.vkapi-native"
 local target = build.target or ""
 local isIOS = target:find("-apple-ios", 1, true) ~= nil
 local isSimulator = target:find("simulator", 1, true) ~= nil
+local isMac = not isIOS and (target:find("apple", 1, true) ~= nil or target:find("darwin", 1, true) ~= nil)
 
-if not isIOS then
+if not isIOS and not isMac then
 	return
 end
 
+local MOLTENVK_ARCHIVE = isMac and "MoltenVK-macos.tar" or "MoltenVK-all.tar"
+
 local ARCHIVE_URL = string.format("https://github.com/KhronosGroup/MoltenVK/releases/download/v%s/%s",
 	MOLTENVK_VERSION, MOLTENVK_ARCHIVE)
-local EXTRACT_DIR = string.format("%s/moltenvk-%s", CACHE_DIR, MOLTENVK_VERSION)
+local EXTRACT_DIR = string.format("%s/moltenvk-%s%s", CACHE_DIR, MOLTENVK_VERSION, isMac and "-macos" or "")
 
 -- Device apps link the arm64 slice; simulator apps link the universal
 -- arm64/x86_64 slice, from which the linker takes the slice matching -target.
-local slice = isSimulator and "ios-arm64_x86_64-simulator" or "ios-arm64"
+-- A Mac's is universal as well.
+local slice = isMac and "macos-arm64_x86_64" or isSimulator and "ios-arm64_x86_64-simulator" or "ios-arm64"
 local moltenvk = string.format("%s/MoltenVK/MoltenVK/static/MoltenVK.xcframework/%s/libMoltenVK.a",
 	EXTRACT_DIR, slice)
 
@@ -51,13 +58,13 @@ if not build:exists(moltenvk) then
 	build:delete(tarball)
 end
 
--- What MoltenVK's runtime calls into on iOS (see its user guide). It is C++
+-- What MoltenVK's runtime calls into (see its user guide). It is C++
 -- internally, so the app has to link libc++ beside it.
 local FRAMEWORKS = {
 	"Metal",
 	"QuartzCore",
 	"IOSurface",
-	"UIKit",
+	isMac and "AppKit" or "UIKit",
 	"Foundation",
 	"CoreGraphics",
 }
@@ -73,6 +80,8 @@ linkArgs[#linkArgs + 1] = "-o"
 linkArgs[#linkArgs + 1] = "vulkan.so"
 linkArgs[#linkArgs + 1] = "native/moltenvk.c"
 linkArgs[#linkArgs + 1] = moltenvk
+
+if isMac then FRAMEWORKS[#FRAMEWORKS + 1] = "IOKit" end
 
 for _, framework in ipairs(FRAMEWORKS) do
 	linkArgs[#linkArgs + 1] = "-framework"
